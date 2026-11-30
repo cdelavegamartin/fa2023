@@ -9,6 +9,8 @@ This document examines the differences between the two datasets:
 3. FTM plucks that agree with the plate's plucks, to compare the two solvers with the same initial conditions.
 
 All results use the existing extrapolation datasets (30 trajectories of 2000 steps, data seed 5), plus solutions of the same plucks with two other solvers.
+The modal plate dataset (`solver=modalplate`: the same plate as the finite-difference plate, solved exactly in its modes) is included in the spectra.
+The [candidate explanations](#candidate-explanations) compare these results with the possible reasons that the thesis lists.
 
 ## Summary
 
@@ -55,6 +57,9 @@ On this grid, the error is more than 1% for wavelengths shorter than approximate
    For a linear modal system, the spectrum at one point is the sum of the mode lines, weighted by the mode shapes at that point.
    The modes are orthogonal, so the power averaged over the whole grid is the energy of each mode at its frequency, independent of the observation point.
    An average of magnitudes, or of a small number of points, does not have this property.
+   Equivalently, the fields can be projected on the solver's modes (orthonormal DST-I for the plates, DCT-I for the FTM), and the power spectra of the mode coefficients summed.
+   `spectra.py` calculates both: they agree to a relative difference of 3e-16 to 5e-16 for all four datasets.
+   The projection also keeps the modes apart, which gives the wavenumber–frequency map (item 5).
 2. **Compare the plate displacement u with the FTM pressure p.**
    The FTM starts with an initial pressure and zero particle velocity, so ∂p/∂t = −ρc² ∇·v = 0 at t = 0.
    The pressure obeys the same scalar wave equation as u, so an FTM state "p = f, at rest" is the same initial-value problem as a plate pluck "u = f, at rest".
@@ -82,6 +87,8 @@ Frequency below which a fraction of the channel power lies:
 |---|---|---|---|---|
 | Plate γ=340, plucks | u | 1.51 kHz | 2.71 kHz | 3.79 kHz |
 | | v | 2.30 kHz | 3.48 kHz | 4.44 kHz |
+| Modal plate γ=340, plucks | u | 1.54 kHz | 2.88 kHz | 4.34 kHz |
+| | v | 2.47 kHz | 4.03 kHz | 5.78 kHz |
 | FTM, impulses | p | 3.67 kHz | 5.06 kHz | 5.93 kHz |
 | | vx | 3.62 kHz | 5.04 kHz | 5.93 kHz |
 | FTM, random | p | 3.62 kHz | 4.97 kHz | 5.81 kHz |
@@ -95,6 +102,7 @@ Stationarity (50% and 90% quantiles in steps 0–499 and 1500–1999):
 | Dataset | Steps 0–499 | Steps 1500–1999 | Power ratio |
 |---|---|---|---|
 | Plate, u | 1.54 / 2.69 kHz | 1.54 / 2.69 kHz | 1.001 |
+| Modal plate, u | 1.54 / 2.88 kHz | 1.54 / 2.88 kHz | 1.001 |
 | FTM, impulses, p | 3.65 / 5.09 kHz | 3.65 / 5.09 kHz | 0.939 |
 | FTM, random, p | 3.65 / 4.99 kHz | 3.65 / 4.99 kHz | 0.939 |
 
@@ -102,6 +110,10 @@ Stationarity (50% and 90% quantiles in steps 0–499 and 1500–1999):
 
 The FTM energy is on the line f = c|k| / 2π up to |k| ≈ 36π.
 The plate energy follows the finite-difference dispersion: above |k| ≈ 20π it is below the line, and its frequency depends on the direction of k (the band between "along x" and "diagonal").
+The modal plate energy is on the line, as for the FTM, but the modal plate is not band-limited like the FTM: it keeps all the modes that the grid resolves (|k| up to approximately 54π), so its spectrum extends to 9.1 kHz.
+The energy in these extra modes is small: in modes with an index above 25, 0.5% of the u energy and 3.6% of the v energy; above |k| = 36π (the highest FTM mode), 0.05% and 0.6%.
+
+The modal and the finite-difference plate training sets (1024 x 40 steps) have the same initial states (relative RMS difference of u: 3e-16), and they separate within the training horizon: 0.17 at step 10, 0.30 at step 20 and 0.48 at step 39.
 
 Energy share of the plate modes by the error of the finite-difference frequency:
 
@@ -157,13 +169,28 @@ The finite-difference scheme moves the upper part of the spectrum down, as its d
 - The FTM dataset also uses different initial conditions (impulses and random fields, which are wideband) and has a small artificial damping.
   Plucks in the FTM remove the difference of initial conditions.
 
+## Candidate explanations
+
+The thesis chapter on the FNO membrane results lists the differences between the FTM 2D wave dataset and the undamped plate that could explain the different results; the full sweep rules out the wave speed alone.
+The table gives the evidence from this report for each, and the experiment that tests it.
+
+| Candidate | Evidence | Status | Test |
+|---|---|---|---|
+| The FTM is band-limited (25 modes per dimension) | In time, both datasets stop at about 6 kHz: the FTM at its highest mode, the finite-difference plate because its dispersion puts the highest wavenumbers below 6 kHz. In space, the plate plucks extend to the grid limit (|k| ≈ 54π), but at −40 to −60 dB. The FTM data has more power near its band limit than the plate data. | Not supported in the form "the plate has more high-frequency content"; the effect of a hard band limit is untested. | Modal plate truncated to 25 modes per dimension (the modal plate runs keep all the modes). |
+| Random fields and impulses anywhere cover more of the state space | The FTM initial conditions are wideband (90% of the power below 5.0 kHz, against 2.7 kHz for the plucks) and start anywhere in the domain. | Untested. | FTM plucks with modes 0–25 (`plucks.py`), against the modal plate. |
+| Boundary conditions (rigid walls against u = 0) | With the same plucks, the modal plate and the FTM agree fully away from the walls up to step 39, then they are anti-correlated after the first reflections (−0.82 at step 100). | Untested; acts only after the first reflection. | FTM plucks against the modal plate. |
+| Damping (FTM: 1/s; plate: none) | Amplitude factor of 0.9992 over the 40-step training horizon, and 6% less power after 1500 steps. | Probably minor; untested. | FTM with zero damping. |
+| Number of channels (FTM: p, vx, vy; plate: u, v) | Both are complete states of a linear system. | Untested. | FTM with the channels (p, ∂p/∂t). |
+| **Numerical dispersion of the finite-difference plate** (not in the thesis list) | 65% of the plate's displacement energy is in modes with a frequency error of more than 1%; the modal and finite-difference training sets differ by 48% (relative RMS) at step 39. | Under test: the modal plate runs are tasks 145–168 of the full sweep. | Modal plate against the finite-difference plate. |
+
 ## Proposed experiments
 
 Each experiment changes one property and keeps the plucks, the grid and the training set-up of the sweep:
 
 1. **Exact plate (no numerical dispersion):** train on plucks of the modal plate.
    Compared with the FD plate, this isolates the numerical dispersion.
-   The `ModalPlate` class in `plucks.py` is sufficient to make the dataset; a finite-difference solution on a finer grid, subsampled to 40 x 38, is an alternative.
+   The dataset is `solver=modalplate` (`ModalPlateSolver`); the runs are tasks 145–168 of the full sweep.
+   A variant truncated to 25 modes per dimension would also test the band limit.
 2. **FTM plucks (modes 0–25):** train on FTM plucks.
    Compared with experiment 1, this isolates the boundary conditions; compared with the FTM 2D wave dataset, it isolates the initial conditions.
 3. **Velocity channel:** the FTM dataset has three channels (p, vx, vy); the plate has two (u, v).
@@ -177,7 +204,7 @@ Each experiment changes one property and keeps the plucks, the grid and the trai
 
 ## Reproduce
 
-From the repository root, with the datasets in `$FA2023_OUTPUT/datasets`:
+From the repository root, with the datasets in `$FA2023_OUTPUT/datasets`, including the modal plate datasets (see the main README):
 
 ```bash
 uv sync --extra cpu
