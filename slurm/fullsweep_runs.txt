@@ -142,3 +142,27 @@ solver=wave2d train.ic=impulse_random train.random_seed=2 nnarch.full_spectrum=t
 solver=wave2d train.ic=impulse_random train.random_seed=2 nnarch.full_spectrum=true train.clip_jointly=false train.models=[gru]
 solver=wave2d train.ic=impulse_random train.random_seed=2 nnarch.full_spectrum=true train.clip_jointly=false train.models=[rnn]
 solver=wave2d train.ic=impulse_random train.random_seed=2 nnarch.full_spectrum=true train.clip_jointly=false train.models=[ref]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=false train.clip_jointly=true
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=false train.clip_jointly=false train.models=[gru]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=false train.clip_jointly=false train.models=[rnn]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=false train.clip_jointly=false train.models=[ref]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=true train.clip_jointly=true
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=true train.clip_jointly=false train.models=[gru]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=true train.clip_jointly=false train.models=[rnn]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=0 nnarch.full_spectrum=true train.clip_jointly=false train.models=[ref]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=false train.clip_jointly=true
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=false train.clip_jointly=false train.models=[gru]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=false train.clip_jointly=false train.models=[rnn]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=false train.clip_jointly=false train.models=[ref]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=true train.clip_jointly=true
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=true train.clip_jointly=false train.models=[gru]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=true train.clip_jointly=false train.models=[rnn]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=1 nnarch.full_spectrum=true train.clip_jointly=false train.models=[ref]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=false train.clip_jointly=true
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=false train.clip_jointly=false train.models=[gru]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=false train.clip_jointly=false train.models=[rnn]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=false train.clip_jointly=false train.models=[ref]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=true train.clip_jointly=true
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=true train.clip_jointly=false train.models=[gru]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=true train.clip_jointly=false train.models=[rnn]
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.random_seed=2 nnarch.full_spectrum=true train.clip_jointly=false train.models=[ref]
