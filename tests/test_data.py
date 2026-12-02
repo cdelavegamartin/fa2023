@@ -67,3 +67,40 @@ def test_modalplate_has_the_initial_conditions_of_linearplate():
     assert np.allclose(modal[:, 0], fd[:, 0], atol=1e-6)
     assert not np.allclose(modal[:, -1], fd[:, -1], atol=1e-6)
     assert modal_cfg.solver.dataset_name == "modalplate_gamma_340.0-kappa_0.0-damping_nodamping"
+
+
+def ftm_like_datasets(num=4, steps=3):
+    membrane = ("solver=modalplate", "solver/damping=nodamping", "solver.gamma=340.0", "solver.kappa=0.0")
+    plate = simulate(config(*membrane, "train.ic=ftm_impulse_random",
+                            f"train.num_variations={num}", f"train.num_steps_train={steps}"))
+    wave = simulate(config("solver=wave2d", "train.ic=impulse_random",
+                           f"train.num_variations={num}", f"train.num_steps_train={steps}"))
+    return plate, wave
+
+
+def test_ftm_initial_conditions_reuse_the_wave2d_draws():
+    from scipy.fft import dctn, dstn
+
+    plate, wave = ftm_like_datasets()
+    for i in range(4):
+        u0, p0 = plate[i, 0, :, :, 0].astype(np.float64), wave[i, 0, :, :, 0].astype(np.float64)
+        assert np.allclose(u0[[0, -1]], 0) and np.allclose(u0[:, [0, -1]], 0)  # u = 0 at the edges
+        if i < 2:  # impulses (sine against cosine amplitudes): the same position, within a grid point
+            peak_plate = np.unravel_index(u0.argmax(), u0.shape)
+            peak_wave = np.unravel_index(p0.argmax(), p0.shape)
+            assert np.abs(np.subtract(peak_plate, peak_wave)).max() <= 1
+        else:  # random fields: the same mode amplitudes
+            # unnormalised DCT-I: exact for sampled cosines (the orthonormal one rescales the endpoints)
+            a_plate = dstn(u0[1:-1, 1:-1], type=1)[:25, :25]
+            a_wave = dctn(p0, type=1)[1:26, 1:26]
+            assert np.corrcoef(a_plate.ravel(), a_wave.ravel())[0, 1] > 0.9999
+
+
+def test_ftm_initial_conditions_stay_band_limited():
+    from scipy.fft import dstn
+
+    plate, _ = ftm_like_datasets(steps=40)
+    a = dstn(plate[:, -1, 1:-1, 1:-1, 0].astype(np.float64), type=1, axes=(1, 2), norm="ortho")
+    outside = a.copy()
+    outside[:, :25, :25] = 0
+    assert np.abs(outside).max() < 1e-5 * np.abs(a).max()

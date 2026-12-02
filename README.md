@@ -36,6 +36,11 @@ uv run python generate_dataset.py -m solver=modalplate solver/damping=nodamping 
 uv run python generate_dataset.py -m solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.num_variations=30 train.num_steps_train=2000 data.seed=5 hydra.sweep.dir=output/generate_dataset
 ```
 
+The plate solvers also take the initial conditions of the FTM 2D wave dataset: `train.ic=ftm_impulse`, `ftm_random` or `ftm_impulse_random` (first half impulses, second half random fields).
+They use the same random draws as `solver=wave2d` with `train.ic=impulse`, `random` or `impulse_random` and the same `data.seed`, and the same mode amplitudes for modes 1–25 per dimension, but in sine modes, so u = 0 at the edges (an impulse stays an impulse at the same position).
+With `solver=modalplate`, gamma = 340 and kappa = 0, the modes also have the frequencies of the FTM, and the data stays band-limited to these modes; the dataset then differs from the FTM 2D wave dataset only in the boundary conditions, the channels and the FTM's small damping.
+For example, replace `train.ic=pluck` with `train.ic=ftm_impulse_random` in the two commands above.
+
 Training standardises the data as `(data - data.mean) / data.std` per channel.
 `data.mean` defaults to 0 (scale only, as in the paper; the evaluation scripts assume it) and `data.std` to the std of the training split, e.g. `'data.std=[0.04,130.0]'` fixes it.
 The paper's runs used the std of the output steps of all trajectories, validation included, so the scale differs slightly unless `data.std` is set.
