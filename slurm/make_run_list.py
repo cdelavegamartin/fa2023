@@ -1,7 +1,7 @@
 """Write the run list of slurm/fullsweep.sbatch and the dataset list of
 slurm/generate_datasets.sh (the overrides that select each dataset).
 
-Runs: 7 datasets x 3 seeds x {original, full-spectrum} FourierConv2d x {joint,
+Runs: 8 datasets x 3 seeds x {original, full-spectrum} FourierConv2d x {joint,
 separate} gradient clipping. A joint-clipping run trains FGRU, FRNN and REF in one
 task; a separate-clipping run is split into one task per model, all writing to the
 same run directory.
@@ -30,6 +30,8 @@ DATASETS = {
     "FTM 2D wave": "solver=wave2d train.ic=impulse_random",
     # The plate as 2D wave, solved exactly in its modes (no numerical dispersion)
     "exact modal plate as 2D wave": f"solver=modalplate {WAVE} train.ic=pluck",
+    # The same, with the impulses and random fields of the FTM 2D wave dataset (sine modes)
+    "exact modal membrane, FTM initial conditions": f"solver=modalplate {WAVE} train.ic=ftm_impulse_random",
 }
 SEEDS = range(3)
 MODELS = ("gru", "rnn", "ref")
