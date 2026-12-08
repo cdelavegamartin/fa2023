@@ -28,6 +28,11 @@
 set -euo pipefail
 set -f # no globbing: the overrides contain brackets, e.g. train.models=[gru]
 
+# Joint-clipping tasks (three models in one process) need about 35 GB at batch 400; on
+# 40 GB GPUs the caching allocator then often fails an allocation, frees its cache and
+# retries. Expandable segments reduce the fragmentation; the results do not change.
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
 cd "$SLURM_SUBMIT_DIR"
 source .venv/bin/activate
 
