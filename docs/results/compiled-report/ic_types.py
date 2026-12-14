@@ -1,10 +1,10 @@
 """Extrapolation MSE by type of initial condition, for the datasets with impulse and
-random-field ICs: the FTM 2D wave and the modal membrane with FTM initial conditions
+random-field ICs: the FTM 2D wave and the modal solver γ=340 with FTM initial conditions
 (from the validation/extrapolation_mse.npz files of long_term_mse.py).
 
 In both datasets, extrapolation ICs 0-14 are impulses and 15-29 random fields. Prints,
 per dataset, variant, model and seed, the mean MSE of channel 0 (pressure for the FTM 2D
-wave, displacement for the modal membrane) over steps 1900-1999 for each IC type, raw
+wave, displacement for the modal solver) over steps 1900-1999 for each IC type, raw
 and divided by the target power (the MSE of a zero prediction, per IC), and the mean
 target power per IC type; writes fig_ic_types_<dataset>.png (per-IC curves of the
 full-spectrum, joint-clipping runs, coloured by IC type, line style by seed).
@@ -30,8 +30,8 @@ MODELS = {"gru": "FGRU", "rnn": "FRNN", "ref": "REF"}
 # figure name -> (run directory under the sweep, title, quantity of channel 0)
 DATASETS = {
     "wave2d": ("wave2d_ftm/ic_impulse_random", "FTM 2D wave", "pressure"),
-    "modalmembrane": ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping/ic_ftm_impulse_random",
-                      "Modal membrane", "displacement"),
+    "modal_ftm": ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping/ic_ftm_impulse_random",
+                  "Modal solver γ=340, FTM initial conditions", "displacement"),
 }
 
 
