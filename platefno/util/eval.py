@@ -356,16 +356,12 @@ def calculate_mse_crossval(dir_name, ic_eval=None, num_seeds=None):
             ###############################################
             # The following is a hack to remove a broken run from the dataset when evaluating the models
             # The specific run was identified with the plot_broken.py script
-            val_model_broken = pathlib.Path(
-                "/home/carlos/projects/platefno/output/pdeparamsweep-full/gamma_1.0-kappa_1.0/ic_pluck/seed_2"
-            )
-            val_data_broken = pathlib.Path(
-                "/home/carlos/projects/platefno/output/pdeparamsweep-full/gamma_1.0-kappa_1.0/ic_pluck/seed_1"
-            )
+            # (matched by the end of the path, so the output directory can be anywhere)
+            broken_run = ("pdeparamsweep-full", "gamma_1.0-kappa_1.0", "ic_pluck")
             broken_ic = 85
             if (
-                pathlib.Path(val_data_dir) == val_data_broken
-                and pathlib.Path(dir_name) == val_model_broken
+                pathlib.Path(val_data_dir).parts[-4:] == (*broken_run, "seed_1")
+                and pathlib.Path(dir_name).parts[-4:] == (*broken_run, "seed_2")
             ):
                 print("PING")
                 # Remove the broken run from the dataset

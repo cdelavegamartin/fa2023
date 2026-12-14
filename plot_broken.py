@@ -1,3 +1,4 @@
+import sys
 # import hydra
 # from omegaconf import DictConfig, OmegaConf
 import numpy as np
@@ -132,7 +133,7 @@ def evaluate_run_on_different_dataset(model_dir, data_dir):
 
 
 if __name__ == "__main__":
-    evaluate_run_on_different_dataset(
-        "/home/carlos/projects/platefno/output/pdeparamsweep-full/gamma_1.0-kappa_1.0/ic_pluck/seed_2",
-        "/home/carlos/projects/platefno/output/pdeparamsweep-full/gamma_1.0-kappa_1.0/ic_pluck/seed_1",
-    )
+    # For example: python plot_broken.py
+    #   <output>/pdeparamsweep-full/gamma_1.0-kappa_1.0/ic_pluck/seed_2
+    #   <output>/pdeparamsweep-full/gamma_1.0-kappa_1.0/ic_pluck/seed_1
+    evaluate_run_on_different_dataset(sys.argv[1], sys.argv[2])
