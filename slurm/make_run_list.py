@@ -1,10 +1,15 @@
 """Write the run list of slurm/fullsweep.sbatch and the dataset list of
 slurm/generate_datasets.sh (the overrides that select each dataset).
 
-Runs: 8 datasets x 3 seeds x {original, full-spectrum} FourierConv2d x {joint,
+Runs: 10 datasets x 3 seeds x {original, full-spectrum} FourierConv2d x {joint,
 separate} gradient clipping. A joint-clipping run trains FGRU, FRNN and REF in one
 task; a separate-clipping run is split into one task per model, all writing to the
 same run directory.
+
+The last 2 datasets (modal membrane, impulses only and random fields only) are run
+with the full-spectrum FourierConv2d only, and are evaluated on the extrapolation set
+of the IR mix (RUN_OVERRIDES). New datasets go at the end of DATASETS, so that the
+lines of the earlier tasks do not change.
 
 Usage: uv run python slurm/make_run_list.py
 """
@@ -33,17 +38,38 @@ DATASETS = {
     "SM, gamma=340, kappa=0, modal, plucks": f"solver=modalplate {WAVE} train.ic=pluck",
     # The same, with the impulse/random mix (IR mix) of the AW dataset, in sine modes
     "SM, gamma=340, kappa=0, modal, IR mix": f"solver=modalplate {WAVE} train.ic=ftm_impulse_random",
+    # The two halves of the IR mix, each alone
+    "SM, gamma=340, kappa=0, modal, impulses": f"solver=modalplate {WAVE} train.ic=ftm_impulse",
+    "SM, gamma=340, kappa=0, modal, random fields": f"solver=modalplate {WAVE} train.ic=ftm_random",
+}
+# Values of nnarch.full_spectrum for each dataset (default: both)
+SPECTRA = {
+    "SM, gamma=340, kappa=0, modal, impulses": ("true",),
+    "SM, gamma=340, kappa=0, modal, random fields": ("true",),
+}
+DEFAULT_SPECTRA = ("false", "true")
+# Extra overrides of the runs of a dataset (not in fullsweep_datasets.txt, the input
+# of generate_dataset.py). The interpolation reaches Hydra unchanged: the sbatch
+# script expands the line without quotes and bash does not expand it again.
+IR_MIX_EXTRAPOLATION = (
+    "data.extrapolation.path=${paths.output}/datasets/${data.name}/"
+    "ic_ftm_impulse_random-n_30-steps_2000-seed_5.npy"
+)
+RUN_OVERRIDES = {
+    "SM, gamma=340, kappa=0, modal, impulses": IR_MIX_EXTRAPOLATION,
+    "SM, gamma=340, kappa=0, modal, random fields": IR_MIX_EXTRAPOLATION,
 }
 SEEDS = range(3)
 MODELS = ("gru", "rnn", "ref")
 
 
 def runs():
-    for dataset in DATASETS.values():
+    for label, dataset in DATASETS.items():
+        overrides = " ".join(filter(None, (dataset, RUN_OVERRIDES.get(label))))
         for seed in SEEDS:
-            for full_spectrum in ("false", "true"):
+            for full_spectrum in SPECTRA.get(label, DEFAULT_SPECTRA):
                 base = (
-                    f"{dataset} train.random_seed={seed} "
+                    f"{overrides} train.random_seed={seed} "
                     f"nnarch.full_spectrum={full_spectrum}"
                 )
                 yield f"{base} train.clip_jointly=true"

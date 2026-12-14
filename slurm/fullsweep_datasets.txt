@@ -6,3 +6,5 @@ solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck
 solver=wave2d train.ic=impulse_random
 solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck
 solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=ftm_impulse_random
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=ftm_impulse
+solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=ftm_random

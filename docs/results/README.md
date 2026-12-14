@@ -1,6 +1,6 @@
 # Full-spectrum sweep and the 340 m/s datasets: results
 
-Status: results of tasks 1–192 of `slurm/fullsweep.sbatch` (all tasks).
+Status: results of tasks 1–192 of `slurm/fullsweep.sbatch`. Tasks 193–216 (modal membrane, impulses only and random fields only) are not run yet.
 
 This document gives the results of the full sweep: the replication of the paper, the effect of the full spectrum and of separate gradient clipping, and the comparison of the datasets with a wave speed of 340 m/s.
 It replaces the earlier reports `full-spectrum-sweep/README.md` (PR #13) and `plate-vs-wave2d-spectra/README.md` (PRs #14 and #17), which are in the history of the repository.
