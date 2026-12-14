@@ -291,13 +291,18 @@ For each run, the median over the ICs of the displacement MSE at each step; the 
 
 ### 3.5 Example extrapolations (2000 steps)
 
-Displacement MSE per step of the 30 extrapolation ICs for the 3 seeds, joint clipping (from the first report; IC 4 of seed 0 in red; the blue band is the training horizon). For the FTM 2D wave dataset, the axis label "displacement" is the pressure; [section 4.5](#45-initial-condition-types-in-the-ftm-2d-wave-dataset) explains the two groups of curves.
+MSE per step of the 30 extrapolation ICs for the 3 seeds, joint clipping, original spectrum (top row) and full spectrum (bottom row); one line per IC and seed, IC 4 of seed 0 in red, the blue band the training horizon (`extrapolation_examples.py`). The y-axis is linear from 0 to 5; a line that leaves the top of an axis has a larger MSE. For the FTM 2D wave dataset, the channel is the pressure; [section 4.5](#45-initial-condition-types-in-the-ftm-2d-wave-dataset) explains the two groups of curves.
 
-| Dataset | Original spectrum | Full spectrum |
-|---|---|---|
-| Plate γ=1, κ=0.1 | ![](full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_original_joint.png) | ![](full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_full_joint.png) |
-| FTM 2D wave | ![](full-spectrum-sweep/extrapolation_wave2d_original_joint.png) | ![](full-spectrum-sweep/extrapolation_wave2d_full_joint.png) |
-| FD solver γ=340, plucks | ![](full-spectrum-sweep/extrapolation_plate_gamma340_original_joint.png) | ![](full-spectrum-sweep/extrapolation_plate_gamma340_full_joint.png) |
+| Dataset | Figure |
+|---|---|
+| Plate γ=1, κ=0.1 | ![](fig_extrapolation_gamma_1.0-kappa_0.1-damping_freqdependent-ic_pluck.png) |
+| Plate γ=1, κ=1 | ![](fig_extrapolation_gamma_1.0-kappa_1.0-damping_freqdependent-ic_pluck.png) |
+| Plate γ=100, κ=0.1 | ![](fig_extrapolation_gamma_100.0-kappa_0.1-damping_freqdependent-ic_pluck.png) |
+| Plate γ=100, κ=1 | ![](fig_extrapolation_gamma_100.0-kappa_1.0-damping_freqdependent-ic_pluck.png) |
+| FD solver γ=340, plucks | ![](fig_extrapolation_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
+| Modal solver γ=340, plucks | ![](fig_extrapolation_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
+| Modal solver γ=340, FTM initial conditions | ![](fig_extrapolation_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_impulse_random.png) |
+| FTM 2D wave | ![](fig_extrapolation_wave2d_ftm-ic_impulse_random.png) |
 
 ### 3.6 Observations
 
@@ -574,7 +579,6 @@ The first three come from the list of untested explanations in the thesis chapte
 
 16. **Evaluation code.** The evaluation runs the models one at a time to use less memory (PR #12); the results are the same.
 17. **Number of ICs.** The pluck comparison of section 4.4 uses 10 of the 30 extrapolation ICs and gives medians. The FTM plucks with indices 0–25 use a mode set that is different from the `wave2d_ftm` dataset; the scripts do not change `WaveSolver2D`.
-18. **Figure label.** The example figures of section 3.5 label the y-axis "displacement MSE"; for the FTM 2D wave dataset, they show the pressure.
 
 ## Reproduce
 
@@ -588,6 +592,7 @@ uv run python docs/results/long_term_mse.py $FA2023_OUTPUT/fullspectrumsweep $FA
 uv run python docs/results/tables.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/plots.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
+uv run python docs/results/extrapolation_examples.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/spectra.py $FA2023_OUTPUT/datasets
 uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
 ```
