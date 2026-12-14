@@ -1,8 +1,8 @@
 # Full-spectrum sweep and the 340 m/s datasets: compiled results
 
-Status: results of tasks 1–168 of `slurm/fullsweep.sbatch`; tasks 169–192 are [pending](#pending-results-tasks-169192).
+Status: results of tasks 1–192 of `slurm/fullsweep.sbatch` (all tasks).
 
-This document compiles two reports and extends them with the results of the modal plate runs:
+This document compiles two reports and extends them with the results of the modal plate and modal membrane runs:
 
 - [`../full-spectrum-sweep/README.md`](../full-spectrum-sweep/README.md): the full sweep (spectrum and gradient clipping), compared with the paper;
 - [`../plate-vs-wave2d-spectra/README.md`](../plate-vs-wave2d-spectra/README.md): the comparison of the plate with γ=340, κ=0 and the FTM 2D wave dataset.
@@ -17,7 +17,7 @@ All tables come from `tables.py` in this directory (see [Reproduce](#reproduce))
 - **Models:** FGRU, FRNN and REF, as in the paper. FGRU and FRNN use `FourierConv2d`; REF uses `SpectralConv2d`.
 - **Spectrum:** "original" is the `FourierConv2d` of the paper, which keeps only the kx >= 0 half of the 2D spectrum; "full" (`nnarch.full_spectrum=true`) also keeps the kx < 0 half. The option does not change REF.
 - **Clipping:** "joint" clips the concatenated gradients of the three models together, as in the paper; "separate" (`train.clip_jointly=false`) clips the gradients of each model on its own.
-- **Variants:** the four combinations of spectrum and clipping. The variant "original, joint" has the training set-up of the paper; the [caveats](#7-caveats) list the differences.
+- **Variants:** the four combinations of spectrum and clipping. The variant "original, joint" has the training set-up of the paper; the [caveats](#8-caveats) list the differences.
 - **Seeds:** 0, 1 and 2. The seed sets only the initial weights; all seeds and variants of a dataset use the same training data and the same batch order.
 
 ### Training and data
@@ -30,7 +30,7 @@ All tables come from `tables.py` in this directory (see [Reproduce](#reproduce))
 
 ### Metrics
 
-- **Validation MSE:** the MSE over steps 1–39 on the validation set of the run's own dataset; the tables give the mean (std) over the 3 seeds.
+- **Validation MSE:** the MSE over steps 1–39 on the validation set of the run's own dataset; the tables give the mean (std) over the 3 seeds. `validate_2d_plate.py` also evaluates the modal membrane runs on the validation sets of the modal plate with plucks (the two datasets have the same dataset name); the tables do not use these evaluations.
 - **Rate of diverging runs:** the fraction of (IC, channel) pairs of the 30 extrapolation ICs whose MSE becomes infinite within 2000 steps, as in the paper; the tables give the mean [min, max] over the 3 seeds. A prediction that stays finite does not count as diverging, whatever its error.
 - **MSE at a step:** for each run, the displacement MSE at that time step, median over the 30 extrapolation ICs (an IC whose MSE is infinite or NaN counts as infinite). The tables give the median [min, max] of this value over the 3 seeds, at steps 39 (the last step of the training horizon), 100, 1000 and 1999 (the last step of the extrapolation). Time step t is the t-th predicted step; step 0 is the input.
 - **Zero prediction:** the MSE of a prediction of 0 at the same step, which is the mean square of the normalised target (median over the ICs and runs of the dataset).
@@ -59,7 +59,7 @@ The evaluation writes, under the sweep directory:
 | FD plate γ=340, κ=0 | Finite-difference plate, no damping; wave speed of the 2D wave equation of Parker et al. | Plucks | 97–120 | No |
 | FTM 2D wave | FTM solver of the 2D wave equation of Parker et al. (rigid walls, 25 modes per dimension, 3 channels, damping 1/s) | First half impulses, second half random fields | 121–144 | No |
 | Modal plate γ=340, κ=0 | The PDE, grid, boundary conditions and initial conditions of the FD plate γ=340, solved exactly in the plate's sine modes (`solver=modalplate`) | Plucks | 145–168 | No |
-| Modal membrane, FTM initial conditions | `solver=modalplate`, γ=340, κ=0; the impulses and random fields of the FTM 2D wave dataset, in sine modes 1–25 (`train.ic=ftm_impulse_random`) | First half impulses, second half random fields | 169–192 (pending) | No |
+| Modal membrane, FTM initial conditions | `solver=modalplate`, γ=340, κ=0; the impulses and random fields of the FTM 2D wave dataset, in sine modes 1–25 (`train.ic=ftm_impulse_random`) | First half impulses, second half random fields | 169–192 | No |
 
 With κ=0, the plate PDE is the 2D wave equation u_tt = γ² ∇²u, with u = 0 and ∇²u = 0 at the edges.
 The code labels this boundary condition "clamped"; the difference matrices impose a simply supported condition.
@@ -92,6 +92,9 @@ Displacement:
 | Modal plate γ=340, κ=0 | FGRU | 0.024 (0.003) | 0.00262 (0.00017) | 0.014 (0.003) | 0.0017 (0.0005) | – |
 | Modal plate γ=340, κ=0 | FRNN | 0.0061 (0.0009) | 0.0008 (0.0004) | 0.0055 (0.0005) | 0.0008 (0.0003) | – |
 | Modal plate γ=340, κ=0 | REF | 0.005 (0.002) | 0.006 (0.003) | 0.006 (0.002) | 0.006 (0.002) | – |
+| Modal membrane, FTM initial conditions | FGRU | 0.184 (0.004) | 0.0051 (0.0017) | 0.170 (0.005) | 0.0013 (0.0004) | – |
+| Modal membrane, FTM initial conditions | FRNN | 0.171 (0.010) | 0.00059 (0.00018) | 0.161 (0.008) | 0.0008 (0.0002) | – |
+| Modal membrane, FTM initial conditions | REF | 0.0051 (0.0004) | 0.009 (0.007) | 0.0052 (0.0003) | 0.0052 (0.0005) | – |
 | FTM 2D wave | FGRU | 0.184 (0.006) | 0.0046 (0.0007) | 0.172 (0.003) | 0.0018 (0.0004) | – |
 | FTM 2D wave | FRNN | 0.176 (0.004) | 0.00042 (0.00018) | 0.173 (0.004) | 0.00042 (0.00018) | – |
 | FTM 2D wave | REF | 0.0039 (0.0005) | 0.006 (0.003) | 0.0040 (0.0006) | 0.0040 (0.0006) | – |
@@ -118,6 +121,9 @@ Velocity:
 | Modal plate γ=340, κ=0 | FGRU | 0.052 (0.011) | 0.0073 (0.0011) | 0.031 (0.005) | 0.0044 (0.0016) |
 | Modal plate γ=340, κ=0 | FRNN | 0.020 (0.002) | 0.0019 (0.0007) | 0.0183 (0.0012) | 0.0019 (0.0007) |
 | Modal plate γ=340, κ=0 | REF | 0.012 (0.003) | 0.013 (0.004) | 0.013 (0.003) | 0.013 (0.003) |
+| Modal membrane, FTM initial conditions | FGRU | 0.182 (0.004) | 0.0027 (0.0007) | 0.170 (0.005) | 0.00080 (0.00009) |
+| Modal membrane, FTM initial conditions | FRNN | 0.154 (0.009) | 0.00031 (0.00012) | 0.144 (0.007) | 0.00036 (0.00012) |
+| Modal membrane, FTM initial conditions | REF | 0.0027 (0.0002) | 0.005 (0.004) | 0.0028 (0.0003) | 0.0028 (0.0003) |
 | FTM 2D wave | FGRU | 0.205 (0.006) | 0.0053 (0.0011) | 0.195 (0.004) | 0.0019 (0.0005) |
 | FTM 2D wave | FRNN | 0.201 (0.004) | 0.0005 (0.0002) | 0.198 (0.005) | 0.0005 (0.0002) |
 | FTM 2D wave | REF | 0.0046 (0.0007) | 0.008 (0.004) | 0.0047 (0.0008) | 0.0047 (0.0008) |
@@ -146,6 +152,9 @@ The paper column is from the paper's table of diverging runs.
 | Modal plate γ=340, κ=0 | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
 | Modal plate γ=340, κ=0 | FRNN | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 0.76 [0.27, 1.00] | 0.82 [0.47, 1.00] | – |
 | Modal plate γ=340, κ=0 | REF | 0.28 [0.00, 0.83] | 0.58 [0.00, 1.00] | 0.33 [0.00, 1.00] | 0.33 [0.00, 1.00] | – |
+| Modal membrane, FTM initial conditions | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
+| Modal membrane, FTM initial conditions | FRNN | 0.99 [0.97, 1.00] | 0.00 [0.00, 0.00] | 0.98 [0.93, 1.00] | 0.00 [0.00, 0.00] | – |
+| Modal membrane, FTM initial conditions | REF | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
 | FTM 2D wave | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
 | FTM 2D wave | FRNN | 0.79 [0.43, 1.00] | 0.00 [0.00, 0.00] | 0.79 [0.47, 1.00] | 0.00 [0.00, 0.00] | – |
 | FTM 2D wave | REF | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
@@ -174,6 +183,9 @@ Step 39 (the last step of the training horizon):
 | Modal plate γ=340, κ=0 | FGRU | 0.068 [0.064, 0.069] | 0.0073 [0.006, 0.0075] | 0.044 [0.037, 0.048] | 0.0053 [0.0028, 0.0059] | 0.98 |
 | Modal plate γ=340, κ=0 | FRNN | 0.022 [0.013, 0.023] | 0.0023 [0.0013, 0.0027] | 0.017 [0.013, 0.02] | 0.002 [0.0013, 0.0025] | 0.98 |
 | Modal plate γ=340, κ=0 | REF | 0.022 [0.0065, 0.028] | 0.029 [0.0065, 0.042] | 0.025 [0.0074, 0.031] | 0.025 [0.0073, 0.034] | 0.98 |
+| Modal membrane, FTM initial conditions | FGRU | 0.3 [0.27, 0.31] | 0.011 [0.0073, 0.014] | 0.23 [0.22, 0.24] | 0.0031 [0.0016, 0.0033] | 1 |
+| Modal membrane, FTM initial conditions | FRNN | 0.21 [0.2, 0.23] | 0.0012 [0.001, 0.0015] | 0.2 [0.19, 0.21] | 0.0015 [0.0011, 0.0015] | 1 |
+| Modal membrane, FTM initial conditions | REF | 0.0096 [0.0083, 0.01] | 0.0095 [0.0088, 0.029] | 0.0096 [0.0089, 0.01] | 0.0099 [0.0085, 0.011] | 1 |
 | FTM 2D wave | FGRU | 0.28 [0.25, 0.39] | 0.0072 [0.0057, 0.008] | 0.23 [0.22, 0.23] | 0.0026 [0.0019, 0.0035] | 1 |
 | FTM 2D wave | FRNN | 0.24 [0.23, 0.24] | 0.00047 [0.00036, 0.00092] | 0.23 [0.23, 0.24] | 0.00047 [0.00037, 0.00096] | 1 |
 | FTM 2D wave | REF | 0.0072 [0.0062, 0.0076] | 0.011 [0.0069, 0.017] | 0.0075 [0.0062, 0.0078] | 0.0074 [0.0061, 0.0077] | 1 |
@@ -200,6 +212,9 @@ Step 100:
 | Modal plate γ=340, κ=0 | FGRU | 1.2 [1.1, 1.2] | 1.2 [1.2, 1.2] | 1.3 [1.1, 2.1] | 1.2 [1.2, 1.6] | 1 |
 | Modal plate γ=340, κ=0 | FRNN | 1.6 [1, 8.2] | 9.8 [2.8, 68] | 2.3 [1.1, 4.2] | 6.7 [2.3, 77] | 1 |
 | Modal plate γ=340, κ=0 | REF | 1.2e+02 [1.1, 1.6e+02] | 2.3 [1.1, 45] | 1.1 [1, 4.8e+03] | 1.2 [1.1, 1.2e+13] | 1 |
+| Modal membrane, FTM initial conditions | FGRU | 1.7 [1.2, 1.8] | 0.11 [0.098, 0.12] | 1.2 [0.86, 1.4] | 0.039 [0.032, 0.049] | 1 |
+| Modal membrane, FTM initial conditions | FRNN | 1 [0.88, 1.2] | 0.024 [0.013, 0.039] | 0.99 [0.97, 1.1] | 0.027 [0.017, 0.03] | 1 |
+| Modal membrane, FTM initial conditions | REF | 0.15 [0.12, 0.16] | 0.14 [0.13, 0.37] | 0.16 [0.12, 0.16] | 0.15 [0.13, 0.16] | 1 |
 | FTM 2D wave | FGRU | 1.3 [1.1, 1.3] | 0.092 [0.055, 0.1] | 1.2 [0.85, 1.4] | 0.026 [0.02, 0.03] | 0.98 |
 | FTM 2D wave | FRNN | 0.84 [0.84, 0.98] | 0.0024 [0.0012, 0.0085] | 0.99 [0.8, 1] | 0.0023 [0.0012, 0.0078] | 0.98 |
 | FTM 2D wave | REF | 0.093 [0.081, 0.11] | 0.18 [0.1, 0.19] | 0.088 [0.083, 0.11] | 0.092 [0.08, 0.11] | 0.98 |
@@ -226,6 +241,9 @@ Step 1000:
 | Modal plate γ=340, κ=0 | FGRU | 1.2 [1.1, 1.4] | 1.3 [1.1, 1.4] | 1.3 [1.2, 1.5] | 1.3 [1.3, 2.4] | 1 |
 | Modal plate γ=340, κ=0 | FRNN | ∞ [3.4e+38, ∞] | 3.4e+38 [2.2e+25, ∞] | ∞ [1.4, ∞] | 3.4e+38 [1.5e+05, ∞] | 1 |
 | Modal plate γ=340, κ=0 | REF | 3.3e+09 [1, 3.4e+38] | 3.4e+38 [1, ∞] | 1.2 [1, 3.4e+38] | 1.3 [1, ∞] | 1 |
+| Modal membrane, FTM initial conditions | FGRU | 1.8 [1.2, 2.5] | 1.1 [0.94, 1.4] | 1.7 [1.6, 2.1] | 1.4 [0.49, 1.8] | 0.98 |
+| Modal membrane, FTM initial conditions | FRNN | 3.4e+38 [1.4e+15, ∞] | 0.24 [0.23, 0.32] | ∞ [3.4e+38, ∞] | 0.32 [0.3, 0.68] | 0.98 |
+| Modal membrane, FTM initial conditions | REF | 0.72 [0.67, 1.4] | 0.77 [0.7, 2.9] | 0.68 [0.67, 1.4] | 0.72 [0.67, 1.5] | 0.98 |
 | FTM 2D wave | FGRU | 2 [1.7, 3.8] | 1.7 [1.1, 4.1] | 2.5 [2, 45] | 1.1 [0.39, 2.1] | 0.95 |
 | FTM 2D wave | FRNN | ∞ [4.2, ∞] | 0.045 [0.018, 0.24] | 4.8e+30 [2.7, ∞] | 0.043 [0.02, 0.23] | 0.95 |
 | FTM 2D wave | REF | 1.4 [1.3, 1.6] | 1.6 [1.4, 2.4] | 1.4 [1.2, 1.8] | 1.3 [1.1, 1.4] | 0.95 |
@@ -252,6 +270,9 @@ Step 1999 (the last step of the extrapolation):
 | Modal plate γ=340, κ=0 | FGRU | 1.1 [1, 1.2] | 1.3 [1.1, 1.3] | 1.1 [1.1, 1.4] | 1.3 [1.2, 2.4] | 1 |
 | Modal plate γ=340, κ=0 | FRNN | ∞ [∞, ∞] | ∞ [3.4e+38, ∞] | ∞ [1.4, ∞] | ∞ [2.3e+09, ∞] | 1 |
 | Modal plate γ=340, κ=0 | REF | 7.5e+16 [1, ∞] | ∞ [1, ∞] | 1.1 [1, ∞] | 1.3 [1, ∞] | 1 |
+| Modal membrane, FTM initial conditions | FGRU | 1.9 [1.6, 2.1] | 1.8 [1.5, 3.8] | 1.9 [1.8, 2.1] | 1.4 [1.2, 2] | 1 |
+| Modal membrane, FTM initial conditions | FRNN | ∞ [3.4e+38, ∞] | 0.94 [0.58, 1.8] | ∞ [∞, ∞] | 0.53 [0.47, 1.3] | 1 |
+| Modal membrane, FTM initial conditions | REF | 1.5 [1.2, 1.6] | 1.9 [1.3, 2.5] | 1.8 [1.2, 1.9] | 1.7 [1.2, 1.9] | 1 |
 | FTM 2D wave | FGRU | 2 [1.7, 2.3] | 2.6 [2.1, 5.5] | 2.2 [2, 51] | 1.6 [1.6, 3.7] | 0.92 |
 | FTM 2D wave | FRNN | ∞ [4.2, ∞] | 0.12 [0.078, 0.5] | ∞ [1.2e+18, ∞] | 0.11 [0.084, 0.45] | 0.92 |
 | FTM 2D wave | REF | 3 [1.5, 3.1] | 2.6 [2.5, 4.1] | 2.8 [1.7, 3.1] | 2.5 [1.6, 3.2] | 0.92 |
@@ -268,6 +289,7 @@ For each run, the median over the ICs of the displacement MSE at each step; the 
 | Plate γ=100, κ=1 | ![](fig_long_term_gamma_100.0-kappa_1.0-damping_freqdependent-ic_pluck.png) |
 | FD plate γ=340, κ=0 | ![](fig_long_term_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
 | Modal plate γ=340, κ=0 | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
+| Modal membrane, FTM initial conditions | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_impulse_random.png) |
 | FTM 2D wave | ![](fig_long_term_wave2d_ftm-ic_impulse_random.png) |
 
 ### 3.5 Example extrapolations (2000 steps)
@@ -285,12 +307,12 @@ Displacement MSE per step of the 30 extrapolation ICs for the 3 seeds, joint cli
 Quantities from the tables above; ranges are over the datasets or variants named.
 
 1. **Original, joint, compared with the paper (4 plate datasets):** FGRU validation MSE 0.0007–0.0065 against 0.0007–0.0072 in the paper; FRNN 0.0031–0.0093 against 0.0011–0.0028 (about 3x); REF 0.0023–0.0034 against 0.0016–0.0023 (1.2–1.5x). FGRU has a rate of diverging runs of 0 on all 4 datasets, as in the paper; FRNN 0.35–0.96 against 0.32–0.83; REF 0.68–1.00 against 0.68–1.00.
-2. **Spectrum, validation MSE:** with the full spectrum, the validation MSE of FGRU is 7–12 times less on the plate datasets with plucks (FD and modal, joint clipping), and 40–100 times less on the FTM 2D wave dataset. For FRNN, it is 5–12 times less on the plate datasets, except at γ=100, κ=0.1 (about 2 times), and about 400 times less on the FTM 2D wave dataset. With separate clipping, the REF values are identical for the two spectra.
-3. **Original spectrum on the FTM 2D wave dataset:** validation MSE of FGRU and FRNN 0.17–0.18, against 0.0039–0.0040 for REF.
-4. **Clipping:** with the original spectrum, separate clipping gives a 1.6–2.1 times smaller FGRU validation MSE than joint clipping on the plate datasets with plucks. With the full spectrum and joint clipping, the REF validation MSE on the FTM 2D wave dataset is 0.0065, against 0.0039 with the original spectrum.
-5. **Spectrum, divergence:** with the full spectrum, the rate of diverging runs of FRNN is 0 on the plate γ=1, κ=0.1 and on the FTM 2D wave dataset (both clipping modes). On the FD plate γ=340 and the modal plate γ=340, it is 0.76–1.00 for all four variants.
-6. **MSE at step 1999:** on all six plate datasets with plucks, the FGRU MSE at step 1999 is 0.42–1.4 (medians over the seeds), against a zero prediction of 0.42–1.1 for the same datasets. On the FTM 2D wave dataset, the full-spectrum FRNN has a median MSE of 0.11–0.12 at step 1999, against a zero prediction of 0.92; this is the only (dataset, model, variant) with a median MSE at step 1999 less than the zero prediction.
-7. **Time after the training horizon:** on the FD and modal plates γ=340, the median MSE of all models and variants is 0.0015–0.068 at step 39, 0.55–1.0 at step 60 and 1.1 or more at step 100, against a zero prediction of approximately 1.0. On the FTM 2D wave dataset, the full-spectrum FRNN has a median MSE of 0.00047 at step 39 and 0.0023–0.0024 at step 100.
+2. **Spectrum, validation MSE:** with the full spectrum, the validation MSE of FGRU is 7–12 times less on the plate datasets with plucks (FD and modal, joint clipping), 40–100 times less on the FTM 2D wave dataset and 36–130 times less on the modal membrane. For FRNN, it is 5–12 times less on the plate datasets, except at γ=100, κ=0.1 (about 2 times), about 400 times less on the FTM 2D wave dataset and 210–290 times less on the modal membrane. With separate clipping, the REF values are identical for the two spectra.
+3. **Original spectrum on the FTM 2D wave dataset and the modal membrane:** validation MSE of FGRU and FRNN 0.17–0.18 (FTM) and 0.16–0.18 (membrane), against 0.0039–0.0040 (FTM) and 0.0051–0.0052 (membrane) for REF.
+4. **Clipping:** with the original spectrum, separate clipping gives a 1.6–2.1 times smaller FGRU validation MSE than joint clipping on the plate datasets with plucks. With the full spectrum and joint clipping, the REF validation MSE is 0.0065 on the FTM 2D wave dataset and 0.009 on the modal membrane, against 0.0039 and 0.0051 with the original spectrum.
+5. **Spectrum, divergence:** with the full spectrum, the rate of diverging runs of FRNN is 0 on the plate γ=1, κ=0.1, on the FTM 2D wave dataset and on the modal membrane (both clipping modes); with the original spectrum, it is 0.79 on the FTM 2D wave dataset and 0.98–0.99 on the modal membrane. On the FD plate γ=340 and the modal plate γ=340, it is 0.76–1.00 for all four variants. REF has a rate of 0 on the FTM 2D wave dataset and on the modal membrane for all four variants.
+6. **MSE at step 1999:** on all six plate datasets with plucks, the FGRU MSE at step 1999 is 0.42–1.4 (medians over the seeds), against a zero prediction of 0.42–1.1 for the same datasets. The full-spectrum FRNN has a median MSE at step 1999 of 0.11–0.12 on the FTM 2D wave dataset (zero prediction 0.92) and of 0.53 (separate clipping) and 0.94 (joint clipping) on the modal membrane (zero prediction 1.0); these are the only (dataset, model, variant) with a median MSE at step 1999 less than the zero prediction.
+7. **Time after the training horizon:** on the FD and modal plates γ=340, the median MSE of all models and variants is 0.0015–0.068 at step 39, 0.55–1.0 at step 60 and 1.1 or more at step 100, against a zero prediction of approximately 1.0. On the FTM 2D wave dataset and the modal membrane, the median MSE of REF and of the full-spectrum FGRU and FRNN increases by a factor of 2–6 between steps 39 and 60 (FTM: 2.1–4.1; membrane: 3.3–6.2). The full-spectrum FRNN has a median MSE of 0.00047 at step 39 and 0.0023–0.0024 at step 100 on the FTM 2D wave dataset, and of 0.0012–0.0015 at step 39 and 0.024–0.027 at step 100 on the modal membrane.
 
 ## 4. Analysis of the 340 m/s datasets
 
@@ -404,23 +426,11 @@ The original code of Parker et al. (DAFX22_FNO, `train_2d_wave.py`) generates th
 
 For comparison, on the FTM 2D wave dataset the full-spectrum FRNN has a rate of diverging runs of 0 and an MSE at step 1999 of 0.11–0.12 (both clipping modes).
 
-## 6. Candidate explanations of the difference between the FTM 2D wave dataset and the plates γ=340
+## 6. The modal membrane experiment (tasks 169–192)
 
-The candidates are the differences between the datasets.
-The first three come from the list of untested explanations in the thesis chapter on the FNO membrane results; the full sweep tests the wave speed alone (the FD plate γ=340 has the wave speed of the FTM).
+**Question:** with the initial conditions and the band limit of the FTM 2D wave dataset, but the boundary conditions, channels and (no) damping of the modal plate γ=340, are the results similar to the FTM 2D wave dataset or to the plates γ=340?
 
-| Candidate | Datasets that differ only in this property | Status |
-|---|---|---|
-| Band limit (FTM: modes 1–25 per dimension) | none yet; a modal plate with plucks truncated to 25 modes per dimension would differ from the modal plate only in the band limit | untested |
-| Initial conditions (FTM: wideband impulses and random fields anywhere in the domain; plates: plucks) | modal membrane with FTM initial conditions (pending) against the modal plate, which also differ in the band limit | pending (tasks 169–192) |
-| Boundary conditions (rigid walls against u = 0) | modal membrane with FTM initial conditions (pending) against the FTM 2D wave dataset, which also differ in the channels and the damping | pending (tasks 169–192) |
-| Damping (FTM: 1/s, an amplitude factor of 0.9992 over the training horizon; plates: none) | none | untested |
-| Channels (FTM: p, vx, vy; plates: u, ∂u/∂t) | none | untested |
-| Numerical dispersion of the finite-difference plate (not in the thesis list) | modal plate against FD plate | tested: section 5 |
-
-## Pending results (tasks 169–192)
-
-**Dataset:** modal membrane, γ=340, κ=0, no damping, `train.ic=ftm_impulse_random`.
+**Change:** `solver=modalplate`, γ=340, κ=0, no damping, with `train.ic=ftm_impulse_random` in place of plucks; everything else as tasks 145–168.
 Its initial conditions use the random draws of the FTM 2D wave dataset (same data seed): the impulses are at the same positions, with amplitudes 8 sin(mπxe) sin(nπye) in place of the FTM's 8 cos(mπxe) cos(nπye); the random fields have the same mode amplitudes as the FTM, in sine modes.
 Modes 1–25 per dimension have the same frequencies in both datasets, and the data stays in these modes (a linear system does not couple modes).
 
@@ -439,14 +449,75 @@ Modes 1–25 per dimension have the same frequencies in both datasets, and the d
 | Modal plate γ=340, plucks | initial conditions, band limit |
 | FD plate γ=340 | initial conditions, band limit, numerical dispersion |
 
-**Measurements:** the same as for the other datasets (validation MSE, rate of diverging runs, MSE at steps 39, 100, 1000 and 1999, zero prediction, MSE against time step). The tables and figures of section 3 include the dataset when its results exist; `tables.py` and `plots.py` read them from the sweep directory. Its validation set is the last 103 trajectories, so, as for the FTM 2D wave dataset, it contains only random fields.
+As for the FTM 2D wave dataset, the validation set is the last 103 trajectories, so it contains only random fields.
 
-**Conditional statements:**
+**Results** (from the tables of section 3; modal plate γ=340 → modal membrane, and the FTM 2D wave dataset for comparison):
 
-- If the results of the modal membrane are similar to the FTM 2D wave dataset, the remaining candidates for the difference between the FTM and the plates are the initial conditions and the band limit, which this dataset changes together.
-- If they are similar to the plates γ=340, the remaining candidates are the boundary conditions, the channels and the damping.
+| Quantity | Model | Modal plate γ=340 | Modal membrane | FTM 2D wave |
+|---|---|---|---|---|
+| Validation MSE (mean over seeds), original, joint | FGRU | 0.024 | 0.184 | 0.184 |
+| | FRNN | 0.0061 | 0.171 | 0.176 |
+| | REF | 0.005 | 0.0051 | 0.0039 |
+| Validation MSE (mean over seeds), full, separate | FGRU | 0.0017 | 0.0013 | 0.0018 |
+| | FRNN | 0.0008 | 0.0008 | 0.00042 |
+| | REF | 0.006 | 0.0052 | 0.0040 |
+| Rate of diverging runs, full spectrum (both clipping modes) | FGRU | 0 | 0 | 0 |
+| | FRNN | 0.82–1.00 | 0 | 0 |
+| | REF | 0.33–0.58 | 0 | 0 |
+| Rate of diverging runs, original spectrum (both clipping modes) | FRNN | 0.76–1.00 | 0.98–0.99 | 0.79 |
+| Median MSE at step 39, full spectrum | FRNN | 0.002–0.0023 | 0.0012–0.0015 | 0.00047 |
+| Median MSE at step 60, full spectrum | FRNN | 0.61–0.66 | 0.0077–0.0095 | 0.0010 |
+| Median MSE at step 100, full spectrum | FRNN | 6.7–9.8 | 0.024–0.027 | 0.0023–0.0024 |
+| Median MSE at step 1000, full spectrum | FRNN | 3.4e+38 | 0.24–0.32 | 0.043–0.045 |
+| Median MSE at step 1999, full spectrum | FRNN | ∞ | 0.53–0.94 | 0.11–0.12 |
+| | FGRU | 1.3 | 1.4–1.8 | 1.6–2.6 |
+| | REF | 1.3–∞ | 1.7–1.9 | 2.5–2.6 |
+| Zero prediction at step 1999 | | 1.0 | 1.0 | 0.92 |
 
-## 7. Caveats
+The ranges are over the two clipping modes; the values at steps 39–1999 are medians over the seeds. The values at step 60 are from `long_term_mse.feather` (the tables of section 3 do not include step 60).
+
+**Observations:**
+
+1. **Original spectrum:** on the modal membrane and on the FTM 2D wave dataset, the validation MSE of FGRU and FRNN is 0.16–0.18; on the modal plate, 0.0055–0.024 (section 3.1).
+2. **Divergence:** with the full spectrum, no run of the modal membrane diverges (all models, both clipping modes), as on the FTM 2D wave dataset; on the modal plate, the rate of FRNN is 0.82–1.00.
+3. **After the training horizon:** on the modal membrane, the median MSE of the full-spectrum models and of REF increases by a factor of 3.3–6.2 between steps 39 and 60 (FTM: 2.1–4.1). On the modal plate, the full-spectrum FRNN increases from 0.002–0.0023 at step 39 to 0.61–0.66 at step 60 (a factor of approximately 300).
+4. **Long-term MSE of the full-spectrum FRNN:** at step 1999, 0.53–0.94 on the modal membrane against 0.11–0.12 on the FTM 2D wave dataset (4–9 times larger), with zero predictions of 1.0 and 0.92. At step 1000, 0.24–0.32 against 0.043–0.045. The validation MSE of the full-spectrum FRNN is 0.0006–0.0008 on the modal membrane and 0.00042 on the FTM 2D wave dataset.
+5. **Large finite values:** in the full-spectrum, joint-clipping FRNN run of seed 0, some impulse ICs reach an MSE of the order of 1e25 at steps 1900–1999 without becoming infinite, so they do not count as diverging (section 1, metrics).
+
+**MSE by IC type.** Extrapolation ICs 0–14 are impulses and 15–29 random fields, as in the FTM 2D wave dataset (section 4.5). The mean target power is 1.85 for the impulse ICs and 0.34 for the random-field ICs (FTM: 1.68 and 0.335). Mean displacement MSE over steps 1900–1999 of the full-spectrum, joint-clipping runs, impulses / random fields (`ic_types.py`):
+
+| Seed | FRNN, raw | FRNN, divided by the target power | FGRU, raw | FGRU, divided by the target power | REF, raw | REF, divided by the target power |
+|---|---|---|---|---|---|---|
+| 0 | 6.71e+25 / 0.065 | 3.56e+25 / 0.193 | 6.44 / 2.63 | 3.50 / 7.94 | 2.77 / 0.837 | 1.51 / 2.51 |
+| 1 | 2.48 / 1.02 | 1.35 / 3.03 | 2.54 / 0.859 | 1.37 / 2.55 | 3.54 / 1.94 | 1.93 / 5.76 |
+| 2 | 2.78 / 0.122 | 1.50 / 0.361 | 2.29 / 0.814 | 1.24 / 2.41 | 3.53 / 0.466 | 1.92 / 1.37 |
+
+![MSE by initial condition type, modal membrane](fig_ic_types_modalmembrane.png)
+
+- For the full-spectrum FRNN, divided by the target power, the impulse ICs have an MSE of 1.35–1.50 (seeds 1 and 2) and 3.56e+25 (seed 0); on the FTM 2D wave dataset, 0.0815–0.602. The random-field ICs have 0.193, 3.03 and 0.361 (FTM: 0.0701–0.361).
+- With separate clipping, the full-spectrum FRNN values divided by the target power are 0.629 / 0.321, 1.09 / 1.44 and 0.651 / 0.316 (impulses / random fields, seeds 0–2).
+- Divided by the target power, the random-field ICs have a larger MSE than the impulse ICs for FGRU in all three seeds and for REF in seeds 0 and 1 (seed 2: 1.92 / 1.37); on the FTM 2D wave dataset, for FGRU and REF in all three seeds.
+
+**Outcome for the conditional statements** (written before the results):
+
+- *If the results of the modal membrane are similar to the FTM 2D wave dataset, the remaining candidates for the difference between the FTM and the plates are the initial conditions and the band limit, which this dataset changes together.* In the rate of diverging runs, the validation MSE and the increase of the MSE between steps 39 and 60, the modal membrane is similar to the FTM 2D wave dataset (observations 1–3). For these quantities, the remaining candidates are the initial conditions and the band limit; a plucks dataset truncated to 25 modes per dimension would separate them.
+- *If they are similar to the plates γ=340, the remaining candidates are the boundary conditions, the channels and the damping.* In the long-term MSE of the full-spectrum FRNN, the modal membrane differs from both: 0.53–0.94 at step 1999, against 0.11–0.12 (FTM) and ∞ (plates). The modal membrane and the FTM 2D wave dataset differ in the boundary conditions, the channels and the damping, so these are the candidates for this difference. FTM plucks (modes 0–25) or an FTM with the channels (p, ∂p/∂t) would separate them.
+
+## 7. Candidate explanations of the difference between the FTM 2D wave dataset and the plates γ=340
+
+The candidates are the differences between the datasets.
+The first three come from the list of untested explanations in the thesis chapter on the FNO membrane results; the full sweep tests the wave speed alone (the FD plate γ=340 has the wave speed of the FTM).
+
+| Candidate | Datasets that differ only in this property | Status |
+|---|---|---|
+| Band limit (FTM: modes 1–25 per dimension) | none yet; a modal plate with plucks truncated to 25 modes per dimension would differ from the modal plate only in the band limit | tested only together with the initial conditions (section 6) |
+| Initial conditions (FTM: wideband impulses and random fields anywhere in the domain; plates: plucks) | modal membrane with FTM initial conditions against the modal plate, which also differ in the band limit | tested together with the band limit (section 6): the modal membrane has the rate of diverging runs and the increase of the MSE after the training horizon of the FTM, not of the plates |
+| Boundary conditions (rigid walls against u = 0) | modal membrane with FTM initial conditions against the FTM 2D wave dataset, which also differ in the channels and the damping | tested together with the channels and the damping (section 6): the same rate of diverging runs (0 for the full spectrum); a 4–9 times larger median MSE of the full-spectrum FRNN at step 1999 on the modal membrane |
+| Damping (FTM: 1/s, an amplitude factor of 0.9992 over the training horizon; plates: none) | none | tested only together with the boundary conditions and the channels (section 6) |
+| Channels (FTM: p, vx, vy; plates: u, ∂u/∂t) | none | tested only together with the boundary conditions and the damping (section 6) |
+| Numerical dispersion of the finite-difference plate (not in the thesis list) | modal plate against FD plate | tested: section 5 |
+
+## 8. Caveats
 
 ### Replication compared with the paper
 
