@@ -20,18 +20,19 @@ PLATE = "solver/damping=freqdependent train.ic=pluck"
 WAVE = "solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0"
 # Overrides that select each dataset (and its data.path)
 DATASETS = {
-    "plate, gamma=1, kappa=0.1": f"{PLATE} solver.gamma=1.0 solver.kappa=0.1",
-    "plate, gamma=1, kappa=1": f"{PLATE} solver.gamma=1.0 solver.kappa=1.0",
-    "plate, gamma=100, kappa=0.1": f"{PLATE} solver.gamma=100.0 solver.kappa=0.1",
-    "plate, gamma=100, kappa=1": f"{PLATE} solver.gamma=100.0 solver.kappa=1.0",
-    # Plate solver with the parameters of the 2D wave equation of Parker et al.
-    "plate as 2D wave": f"{WAVE} train.ic=pluck",
-    # FTM 2D wave equation of Parker et al. (conf/solver/wave2d.yaml)
-    "FTM 2D wave": "solver=wave2d train.ic=impulse_random",
-    # The plate as 2D wave, solved exactly in its modes (no numerical dispersion)
-    "exact modal plate as 2D wave": f"solver=modalplate {WAVE} train.ic=pluck",
-    # The same, with the impulses and random fields of the FTM 2D wave dataset (sine modes)
-    "exact modal membrane, FTM initial conditions": f"solver=modalplate {WAVE} train.ic=ftm_impulse_random",
+    # Stiff membrane (SM) of the paper: FD solver, plucks
+    "SM, gamma=1, kappa=0.1": f"{PLATE} solver.gamma=1.0 solver.kappa=0.1",
+    "SM, gamma=1, kappa=1": f"{PLATE} solver.gamma=1.0 solver.kappa=1.0",
+    "SM, gamma=100, kappa=0.1": f"{PLATE} solver.gamma=100.0 solver.kappa=0.1",
+    "SM, gamma=100, kappa=1": f"{PLATE} solver.gamma=100.0 solver.kappa=1.0",
+    # SM with the wave speed of the 2D wave equation of Parker et al., FD solver
+    "SM, gamma=340, kappa=0, FD, plucks": f"{WAVE} train.ic=pluck",
+    # Acoustic wave (AW) of Parker et al., FTM solver, impulse/random mix (conf/solver/wave2d.yaml)
+    "AW, FTM, IR mix": "solver=wave2d train.ic=impulse_random",
+    # SM, gamma=340, kappa=0, modal solver (no numerical dispersion)
+    "SM, gamma=340, kappa=0, modal, plucks": f"solver=modalplate {WAVE} train.ic=pluck",
+    # The same, with the impulse/random mix (IR mix) of the AW dataset, in sine modes
+    "SM, gamma=340, kappa=0, modal, IR mix": f"solver=modalplate {WAVE} train.ic=ftm_impulse_random",
 }
 SEEDS = range(3)
 MODELS = ("gru", "rnn", "ref")
