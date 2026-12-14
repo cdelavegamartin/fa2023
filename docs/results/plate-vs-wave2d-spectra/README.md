@@ -79,7 +79,7 @@ On this grid, the error is more than 1% for wavelengths shorter than approximate
 
 ## Results: spectra of the extrapolation datasets
 
-![Temporal spectra](fig_temporal_spectra.png)
+![Temporal spectra](../fig_temporal_spectra.png)
 
 Frequency below which a fraction of the channel power lies:
 
@@ -106,7 +106,7 @@ Stationarity (50% and 90% quantiles in steps 0–499 and 1500–1999):
 | FTM, impulses, p | 3.65 / 5.09 kHz | 3.65 / 5.09 kHz | 0.939 |
 | FTM, random, p | 3.65 / 4.99 kHz | 3.65 / 4.99 kHz | 0.939 |
 
-![Wavenumber-frequency energy](fig_wavenumber_frequency.png)
+![Wavenumber-frequency energy](../fig_wavenumber_frequency.png)
 
 The FTM energy is on the line f = c|k| / 2π up to |k| ≈ 36π.
 The plate energy follows the finite-difference dispersion: above |k| ≈ 20π it is below the line, and its frequency depends on the direction of k (the band between "along x" and "diagonal").
@@ -136,7 +136,7 @@ The four solvers start from the 30 plucks of the plate extrapolation dataset (sa
 - **FTM, modes 0–25:** the same, with the modes that have one index 0 added (not the static (0, 0) mode).
   The norm of cos(0) over a side is two times the norm of the other modes, so the scaling factor of these modes is multiplied by 2.
 
-![Plucks in four solvers](fig_plucks.png)
+![Plucks in four solvers](../fig_plucks.png)
 
 Initial fields (median relative error over 10 ICs):
 
@@ -208,8 +208,8 @@ From the repository root, with the datasets in `$FA2023_OUTPUT/datasets`, includ
 
 ```bash
 uv sync --extra cpu
-uv run --extra cpu python docs/results/plate-vs-wave2d-spectra/spectra.py $FA2023_OUTPUT/datasets   # fig_temporal_spectra.png, fig_wavenumber_frequency.png
-uv run --extra cpu python docs/results/plate-vs-wave2d-spectra/plucks.py $FA2023_OUTPUT/datasets 10 # fig_plucks.png
+uv run --extra cpu python docs/results/spectra.py $FA2023_OUTPUT/datasets   # fig_temporal_spectra.png, fig_wavenumber_frequency.png
+uv run --extra cpu python docs/results/plucks.py $FA2023_OUTPUT/datasets 10 # fig_plucks.png
 ```
 
 The scripts write the figures next to themselves and print the numbers of the tables.

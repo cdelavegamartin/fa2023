@@ -335,14 +335,30 @@ The finite-difference Laplacian gives the angular frequency ω_FD = 2c √( sin�
 
 ### 4.2 Representation of the temporal spectra
 
-- Power spectra are averaged over all grid points and all ICs. For the orthonormal modal transforms of the solvers (DST-I of the interior points for the FD solver and the modal solver, DCT-I for the FTM), this is equal to the sum of the power spectra of the mode coefficients; `spectra.py` measures a relative difference of 3e-16 to 5e-16 between the two calculations for all four extrapolation datasets.
-- Plate displacement u and FTM pressure p are compared with each other: both datasets start at rest in that variable (the FTM starts with zero particle velocity, so ∂p/∂t = 0 at t = 0), and both obey the scalar wave equation.
-- The spectra use the 2000-step extrapolation datasets (resolution 24 Hz; a 40-step window gives 1.2 kHz). The 50% and 90% quantiles of steps 0–499 and 1500–1999 are equal for all datasets.
-- The figures show the power in 200 Hz bands (dB) and the cumulative power (linear); a wavenumber–frequency map separates the excited modes from the dispersion relation.
+1. **Average the power over all grid points and all ICs.**
+   For a linear modal system, the spectrum at one point is the sum of the mode lines, weighted by the mode shapes at that point.
+   The modes are orthogonal, so the power averaged over the whole grid is the energy of each mode at its frequency, independent of the observation point.
+   An average of magnitudes, or of a small number of points, does not have this property.
+   Equivalently, the fields can be projected on the solver's modes (orthonormal DST-I of the interior points for the FD solver and the modal solver, DCT-I for the FTM), and the power spectra of the mode coefficients summed.
+   `spectra.py` calculates both: they agree to a relative difference of 3e-16 to 5e-16 for all four extrapolation datasets.
+2. **Compare the plate displacement u with the FTM pressure p.**
+   The FTM starts with an initial pressure and zero particle velocity, so ∂p/∂t = −ρc² ∇·v = 0 at t = 0.
+   The pressure obeys the same scalar wave equation as u, so an FTM state "p = f, at rest" is the same initial-value problem as a pluck "u = f, at rest".
+   The velocity v = ∂u/∂t has the spectrum of u multiplied by ω² (+6 dB per octave); the figures show it as a dotted line.
+3. **Use the 2000-step trajectories.**
+   A 40-step window gives a frequency resolution of 1.2 kHz, which is too coarse.
+   Both systems are approximately lossless, so the energy per mode is constant in time, and a 2000-step window shows the same distribution with a resolution of 24 Hz.
+   The raw spectrum is a set of mode lines, so the figures show the power in 200 Hz bands (dB, for the band limits and the floor) and the cumulative power (linear).
+4. **Show the cumulative power as the loss weights it.**
+   The models predict each channel normalised by its scale, and the loss is an MSE of the normalised values, so the cumulative fraction of the channel power shows which frequencies the loss weights.
+   The top axis gives the phase advance per time step, 2πf / fs, which the one-step operator of the model must apply.
+5. **Separate the modes from the dispersion with a wavenumber–frequency map.**
+   A temporal spectrum mixes two properties: which modes the ICs excite, and the frequency of each mode (the dispersion relation of the solver).
+   A transform into the solver's own spatial modes and an FFT in time separate them.
 
-![Temporal spectra](plate-vs-wave2d-spectra/fig_temporal_spectra.png)
+![Temporal spectra](fig_temporal_spectra.png)
 
-![Wavenumber-frequency energy](plate-vs-wave2d-spectra/fig_wavenumber_frequency.png)
+![Wavenumber-frequency energy](fig_wavenumber_frequency.png)
 
 ### 4.3 Spectral results
 
@@ -369,7 +385,7 @@ Frequency below which a fraction of the channel power lies (extrapolation datase
 
 `plucks.py` solves the first 10 plucks of the FD solver extrapolation dataset with an exact modal solver (the same method as `solver=modalplate`, but with the continuous pluck projected on the modes), and with the FTM with initial pressure equal to the pluck, at rest, with two mode sets: indices 1–25 (as `wave2d_ftm`) and 0–25 without the static (0, 0) mode.
 
-![Plucks in four solvers](plate-vs-wave2d-spectra/fig_plucks.png)
+![Plucks in four solvers](fig_plucks.png)
 
 - With indices 1–25, the FTM modes cannot represent 40% (in norm) of a pluck (its mean and its profiles that are constant in x or y); with indices 0–25, 8% (its mean).
 - Correlation of the fields (median over 10 ICs; FTM pairs at least 5 grid points from the walls):
@@ -561,8 +577,8 @@ uv run python docs/results/long_term_mse.py $FA2023_OUTPUT/fullspectrumsweep $FA
 uv run python docs/results/tables.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/plots.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
-uv run python docs/results/plate-vs-wave2d-spectra/spectra.py $FA2023_OUTPUT/datasets
-uv run python docs/results/plate-vs-wave2d-spectra/plucks.py $FA2023_OUTPUT/datasets 10
+uv run python docs/results/spectra.py $FA2023_OUTPUT/datasets
+uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
 ```
 
 `evaluate_extrapolation.py` can also run on one subdirectory of the sweep (for example, one dataset); `tables.py` reads every `divergence.feather` under the sweep directory.

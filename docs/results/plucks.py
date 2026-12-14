@@ -10,7 +10,7 @@ data seed 5): same centres and widths, initial field = raised cosine, at rest.
 Writes fig_plucks.png next to this file and prints the numbers of the report.
 
 Usage, from the repository root:
-    uv run --extra cpu python docs/results/plate-vs-wave2d-spectra/plucks.py $FA2023_OUTPUT/datasets [num_ics]
+    uv run --extra cpu python docs/results/plucks.py $FA2023_OUTPUT/datasets [num_ics]
 """
 
 import sys
@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from scipy.fft import rfft, rfftfreq  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repository root
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
 from platefno.solver.wave_solver_2d import WaveSolver2D  # noqa: E402
 
 HERE = Path(__file__).resolve().parent

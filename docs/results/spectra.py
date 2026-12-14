@@ -6,7 +6,7 @@ Writes fig_temporal_spectra.png and fig_wavenumber_frequency.png next to this fi
 prints the numbers of the report.
 
 Usage, from the repository root:
-    uv run --extra cpu python docs/results/plate-vs-wave2d-spectra/spectra.py $FA2023_OUTPUT/datasets
+    uv run --extra cpu python docs/results/spectra.py $FA2023_OUTPUT/datasets
 """
 
 import sys
