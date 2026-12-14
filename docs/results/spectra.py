@@ -1,6 +1,7 @@
-"""Temporal spectra of the extrapolation datasets with a wave speed of 340 m/s: the
-finite-difference plate (gamma=340, plucks), the modal plate (the same plate solved
-exactly, solver=modalplate) and the FTM 2D wave (wave2d).
+"""Temporal spectra of the extrapolation datasets with a wave speed of 340 m/s: the stiff
+membrane (SM) with gamma=340, kappa=0 and plucks, solved with the FD solver
+(solver=linearplate) and with the modal solver (solver=modalplate), and the acoustic
+wave (AW) of the FTM solver with the impulse/random mix (solver=wave2d).
 
 Writes fig_temporal_spectra.png and fig_wavenumber_frequency.png next to this file and
 prints the numbers of the report.
@@ -41,10 +42,10 @@ def load(datasets):
     )
     # name: (data, ICs, {channel label: index}); wave2d: first half impulses, second half random
     return {
-        "plate γ=340, plucks": (plate, range(0, 30), {"u": 0, "v": 1}),
-        "modal plate γ=340, plucks": (modal, range(0, 30), {"u": 0, "v": 1}),
-        "FTM, impulses": (wave, range(0, 15), {"p": 0, "vx": 1, "vy": 2}),
-        "FTM, random": (wave, range(15, 30), {"p": 0, "vx": 1, "vy": 2}),
+        "SM γ=340, κ=0, FD, plucks": (plate, range(0, 30), {"u": 0, "v": 1}),
+        "SM γ=340, κ=0, modal, plucks": (modal, range(0, 30), {"u": 0, "v": 1}),
+        "AW, FTM, impulses": (wave, range(0, 15), {"p": 0, "vx": 1, "vy": 2}),
+        "AW, FTM, random fields": (wave, range(15, 30), {"p": 0, "vx": 1, "vy": 2}),
     }
 
 
@@ -84,7 +85,7 @@ def fd_frequency(kx, ky):
 def modal_transform(x, basis):
     """Spatial transform of (T, X, Y) fields into the solver's own modes.
 
-    Plate (u = 0 at the walls): DST-I of the interior points, modes sin(m pi x / L).
+    SM (u = 0 at the walls): DST-I of the interior points, modes sin(m pi x / L).
     FTM (rigid walls): DCT-I of all points, modes cos(m pi x / L).
     Returns the coefficients and the wavenumbers (kx, ky) of the modes.
     """
@@ -147,7 +148,7 @@ def averaging_check(sets, num_ics=3):
         x = np.asarray(data[list(ics)[:num_ics], :, :, :, 0], dtype=np.float64)
         x = x - x.mean(axis=1, keepdims=True)
         a = (np.abs(rfft(x * window, axis=1)) ** 2).sum(axis=(0, 2, 3))
-        if name.startswith("FTM"):
+        if name.startswith("AW"):
             c = dct(dct(x, type=1, axis=2, norm="ortho"), type=1, axis=3, norm="ortho")
         else:
             c = dst(dst(x[:, :, 1:-1, 1:-1], type=1, axis=2, norm="ortho"), type=1, axis=3, norm="ortho")
@@ -171,12 +172,12 @@ def training_set_difference(datasets):
 
 def figure_temporal(sets, spectra):
     pairs = [
-        ("plate γ=340, plucks", "u", "C0", "-"),
-        ("plate γ=340, plucks", "v", "C0", ":"),
-        ("modal plate γ=340, plucks", "u", "C3", "-"),
-        ("modal plate γ=340, plucks", "v", "C3", ":"),
-        ("FTM, impulses", "p", "C1", "-"),
-        ("FTM, random", "p", "C2", "-"),
+        ("SM γ=340, κ=0, FD, plucks", "u", "C0", "-"),
+        ("SM γ=340, κ=0, FD, plucks", "v", "C0", ":"),
+        ("SM γ=340, κ=0, modal, plucks", "u", "C3", "-"),
+        ("SM γ=340, κ=0, modal, plucks", "v", "C3", ":"),
+        ("AW, FTM, impulses", "p", "C1", "-"),
+        ("AW, FTM, random fields", "p", "C2", "-"),
     ]
     fig, axs = plt.subplots(1, 2, figsize=(13, 4.8))
     for name, lab, col, ls in pairs:
@@ -207,10 +208,10 @@ def figure_kf(sets):
     fbins = np.linspace(0, 10000, 101)
     k = np.linspace(0, 60 * np.pi, 400)
     panels = [
-        ("plate γ=340, plucks", 0, "sine", "u"),
-        ("modal plate γ=340, plucks", 0, "sine", "u"),
-        ("FTM, impulses", 0, "cosine", "p"),
-        ("FTM, random", 0, "cosine", "p"),
+        ("SM γ=340, κ=0, FD, plucks", 0, "sine", "u"),
+        ("SM γ=340, κ=0, modal, plucks", 0, "sine", "u"),
+        ("AW, FTM, impulses", 0, "cosine", "p"),
+        ("AW, FTM, random fields", 0, "cosine", "p"),
     ]
     fig, axs = plt.subplots(2, 2, figsize=(13, 10))
     for ax, (name, ch, basis, lab) in zip(axs.flat, panels):
@@ -244,7 +245,7 @@ def main(datasets):
 
     print("Stationarity: 50 / 90 % quantiles (kHz) in steps 0-499 and 1500-1999, power ratio:")
     f500 = rfftfreq(500, 1 / FS)
-    for name, lab in [("plate γ=340, plucks", "u"), ("modal plate γ=340, plucks", "u"), ("FTM, impulses", "p"), ("FTM, random", "p")]:
+    for name, lab in [("SM γ=340, κ=0, FD, plucks", "u"), ("SM γ=340, κ=0, modal, plucks", "u"), ("AW, FTM, impulses", "p"), ("AW, FTM, random fields", "p")]:
         data, ics, chans = sets[name]
         early = psd(data, ics, chans[lab], 0, 500)
         late = psd(data, ics, chans[lab], 1500, 2000)
@@ -252,8 +253,8 @@ def main(datasets):
         print(f"  {name:26s} {lab}: {qe[0]:.2f} / {qe[1]:.2f} and {ql[0]:.2f} / {ql[1]:.2f}, "
               f"ratio {late.sum() / early.sum():.3f}")
 
-    print("Plate gamma=340: energy share by finite-difference dispersion:")
-    data, ics, chans = sets["plate γ=340, plucks"]
+    print("SM gamma=340, FD solver: energy share by finite-difference dispersion:")
+    data, ics, chans = sets["SM γ=340, κ=0, FD, plucks"]
     for lab, ch in chans.items():
         shares = plate_dispersion_shares(data, ics, ch)
         print(f"  {lab}: " + "; ".join(f"{key} {value:.3f}" for key, value in shares.items()))
@@ -261,7 +262,7 @@ def main(datasets):
     print("Averaging: max relative difference between option A (grid points) and B (modes):")
     for name, value in averaging_check(sets).items():
         print(f"  {name:26s}: {value:.1e}")
-    print("Modal vs finite-difference plate training sets, relative RMS difference of u:")
+    print("SM gamma=340, modal against FD solver training sets, relative RMS difference of u:")
     print("  " + ", ".join(f"step {k}: {v:.3f}" for k, v in training_set_difference(datasets).items()))
 
     figure_temporal(sets, spectra)

@@ -4,7 +4,7 @@ validation/extrapolation_mse.npz files of long_term_mse.py).
 For each dataset, one figure with the joint-clipping runs: rows original and full
 spectrum, columns FGRU, FRNN and REF; one line per IC and seed (line style by seed),
 IC 4 of seed 0 in red, the blue band the training horizon (steps 1-39). Channel 0 is
-the displacement, or the pressure for the FTM 2D wave dataset. A line that leaves the
+the displacement, or the pressure for the AW dataset. A line that leaves the
 top of an axis has a larger MSE (an infinite MSE is drawn above the axis).
 Writes fig_extrapolation_<dataset>.png next to this file.
 

@@ -28,32 +28,32 @@ HEADER = ["Original, joint", "Full, joint", "Original, separate", "Full, separat
 MODELS = {"gru": "FGRU", "rnn": "FRNN", "ref": "REF"}
 # (data.name, initial conditions) -> label, in the order of the tables
 DATASETS = {
-    ("gamma_1.0-kappa_0.1-damping_freqdependent", "pluck"): "Plate γ=1, κ=0.1",
-    ("gamma_1.0-kappa_1.0-damping_freqdependent", "pluck"): "Plate γ=1, κ=1",
-    ("gamma_100.0-kappa_0.1-damping_freqdependent", "pluck"): "Plate γ=100, κ=0.1",
-    ("gamma_100.0-kappa_1.0-damping_freqdependent", "pluck"): "Plate γ=100, κ=1",
-    ("gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "FD solver γ=340, plucks",
-    ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "Modal solver γ=340, plucks",
-    ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "ftm_impulse_random"): "Modal solver γ=340, FTM initial conditions",
-    ("wave2d_ftm", "impulse_random"): "FTM 2D wave",
+    ("gamma_1.0-kappa_0.1-damping_freqdependent", "pluck"): "SM γ=1, κ=0.1",
+    ("gamma_1.0-kappa_1.0-damping_freqdependent", "pluck"): "SM γ=1, κ=1",
+    ("gamma_100.0-kappa_0.1-damping_freqdependent", "pluck"): "SM γ=100, κ=0.1",
+    ("gamma_100.0-kappa_1.0-damping_freqdependent", "pluck"): "SM γ=100, κ=1",
+    ("gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "SM γ=340, κ=0, FD, plucks",
+    ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "SM γ=340, κ=0, modal, plucks",
+    ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "ftm_impulse_random"): "SM γ=340, κ=0, modal, IR mix",
+    ("wave2d_ftm", "impulse_random"): "AW, FTM, IR mix",
 }
 # Values of the paper's tables (validation MSE of the displacement, mean (std); rate of
 # diverging runs, mean [min, max]); * excludes a single diverging evaluation
 PAPER_VALIDATION = {
-    ("Plate γ=1, κ=0.1", "gru"): "0.0007 (0.0001)", ("Plate γ=1, κ=0.1", "rnn"): "0.0028 (0.0024)",
-    ("Plate γ=1, κ=0.1", "ref"): "0.0019 (0.0009)", ("Plate γ=1, κ=1", "gru"): "0.0039 (0.0007)",
-    ("Plate γ=1, κ=1", "rnn"): "0.0020 (0.0014)", ("Plate γ=1, κ=1", "ref"): "0.0023 (0.0005)*",
-    ("Plate γ=100, κ=0.1", "gru"): "0.0050 (0.0002)", ("Plate γ=100, κ=0.1", "rnn"): "0.0011 (0.0007)",
-    ("Plate γ=100, κ=0.1", "ref"): "0.0017 (0.0002)", ("Plate γ=100, κ=1", "gru"): "0.0072 (0.0002)",
-    ("Plate γ=100, κ=1", "rnn"): "0.0012 (0.0003)", ("Plate γ=100, κ=1", "ref"): "0.0016 (0.0001)",
+    ("SM γ=1, κ=0.1", "gru"): "0.0007 (0.0001)", ("SM γ=1, κ=0.1", "rnn"): "0.0028 (0.0024)",
+    ("SM γ=1, κ=0.1", "ref"): "0.0019 (0.0009)", ("SM γ=1, κ=1", "gru"): "0.0039 (0.0007)",
+    ("SM γ=1, κ=1", "rnn"): "0.0020 (0.0014)", ("SM γ=1, κ=1", "ref"): "0.0023 (0.0005)*",
+    ("SM γ=100, κ=0.1", "gru"): "0.0050 (0.0002)", ("SM γ=100, κ=0.1", "rnn"): "0.0011 (0.0007)",
+    ("SM γ=100, κ=0.1", "ref"): "0.0017 (0.0002)", ("SM γ=100, κ=1", "gru"): "0.0072 (0.0002)",
+    ("SM γ=100, κ=1", "rnn"): "0.0012 (0.0003)", ("SM γ=100, κ=1", "ref"): "0.0016 (0.0001)",
 }
 PAPER_DIVERGENCE = {
-    ("Plate γ=1, κ=0.1", "gru"): "0.00 [0.00, 0.00]", ("Plate γ=1, κ=0.1", "rnn"): "0.83 [0.50, 1.00]",
-    ("Plate γ=1, κ=0.1", "ref"): "0.76 [0.60, 0.93]", ("Plate γ=1, κ=1", "gru"): "0.00 [0.00, 0.00]",
-    ("Plate γ=1, κ=1", "rnn"): "0.33 [0.00, 1.00]", ("Plate γ=1, κ=1", "ref"): "0.68 [0.03, 1.00]",
-    ("Plate γ=100, κ=0.1", "gru"): "0.00 [0.00, 0.00]", ("Plate γ=100, κ=0.1", "rnn"): "0.32 [0.00, 0.63]",
-    ("Plate γ=100, κ=0.1", "ref"): "0.99 [0.97, 1.00]", ("Plate γ=100, κ=1", "gru"): "0.00 [0.00, 0.00]",
-    ("Plate γ=100, κ=1", "rnn"): "0.83 [0.60, 1.00]", ("Plate γ=100, κ=1", "ref"): "1.00 [1.00, 1.00]",
+    ("SM γ=1, κ=0.1", "gru"): "0.00 [0.00, 0.00]", ("SM γ=1, κ=0.1", "rnn"): "0.83 [0.50, 1.00]",
+    ("SM γ=1, κ=0.1", "ref"): "0.76 [0.60, 0.93]", ("SM γ=1, κ=1", "gru"): "0.00 [0.00, 0.00]",
+    ("SM γ=1, κ=1", "rnn"): "0.33 [0.00, 1.00]", ("SM γ=1, κ=1", "ref"): "0.68 [0.03, 1.00]",
+    ("SM γ=100, κ=0.1", "gru"): "0.00 [0.00, 0.00]", ("SM γ=100, κ=0.1", "rnn"): "0.32 [0.00, 0.63]",
+    ("SM γ=100, κ=0.1", "ref"): "0.99 [0.97, 1.00]", ("SM γ=100, κ=1", "gru"): "0.00 [0.00, 0.00]",
+    ("SM γ=100, κ=1", "rnn"): "0.83 [0.60, 1.00]", ("SM γ=100, κ=1", "ref"): "1.00 [1.00, 1.00]",
 }
 STEPS = (39, 100, 1000, 1999)
 
