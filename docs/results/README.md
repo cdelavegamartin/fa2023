@@ -2,13 +2,10 @@
 
 Status: results of tasks 1–192 of `slurm/fullsweep.sbatch` (all tasks).
 
-This document compiles two reports and extends them with the results of the modal solver runs (plucks and FTM initial conditions):
+This document gives the results of the full sweep: the replication of the paper, the effect of the full spectrum and of separate gradient clipping, and the comparison of the datasets with a wave speed of 340 m/s.
+It replaces the earlier reports `full-spectrum-sweep/README.md` (PR #13) and `plate-vs-wave2d-spectra/README.md` (PRs #14 and #17), which are in the history of the repository.
 
-- [`full-spectrum-sweep/README.md`](full-spectrum-sweep/README.md): the full sweep (spectrum and gradient clipping), compared with the paper;
-- [`plate-vs-wave2d-spectra/README.md`](plate-vs-wave2d-spectra/README.md): the comparison of the plate with γ=340, κ=0 and the FTM 2D wave dataset.
-
-The figures are the figures of these two reports.
-All tables come from `tables.py` in this directory (see [Reproduce](#reproduce)), except the tables in the sections on the dataset analysis, which come from the scripts of the second report.
+The scripts in this directory make all the tables and figures from the result files and the datasets (see [Reproduce](#reproduce)): `tables.py` the tables of section 3, `spectra.py` and `plucks.py` the numbers and figures of section 4.
 
 ## 1. Definitions and assumptions
 
@@ -313,11 +310,15 @@ Quantities from the tables above; ranges are over the datasets or variants named
 5. **Spectrum, divergence:** with the full spectrum, the rate of diverging runs of FRNN is 0 on the plate γ=1, κ=0.1, on the FTM 2D wave dataset and on the modal solver with FTM initial conditions (both clipping modes); with the original spectrum, it is 0.79 on the FTM 2D wave dataset and 0.98–0.99 on the modal solver with FTM initial conditions. On the FD solver γ=340 and the modal solver with plucks, it is 0.76–1.00 for all four variants. REF has a rate of 0 on the FTM 2D wave dataset and on the modal solver with FTM initial conditions for all four variants.
 6. **MSE at step 1999:** on all six datasets with plucks, the FGRU MSE at step 1999 is 0.42–1.4 (medians over the seeds), against a zero prediction of 0.42–1.1 for the same datasets. The full-spectrum FRNN has a median MSE at step 1999 of 0.11–0.12 on the FTM 2D wave dataset (zero prediction 0.92) and of 0.53 (separate clipping) and 0.94 (joint clipping) on the modal solver with FTM initial conditions (zero prediction 1.0); these are the only (dataset, model, variant) with a median MSE at step 1999 less than the zero prediction.
 7. **Time after the training horizon:** on the FD solver γ=340 and the modal solver with plucks, the median MSE of all models and variants is 0.0015–0.068 at step 39, 0.55–1.0 at step 60 and 1.1 or more at step 100, against a zero prediction of approximately 1.0. On the FTM 2D wave dataset and the modal solver with FTM initial conditions, the median MSE of REF and of the full-spectrum FGRU and FRNN increases by a factor of 2–6 between steps 39 and 60 (FTM: 2.1–4.1; modal solver: 3.3–6.2). The full-spectrum FRNN has a median MSE of 0.00047 at step 39 and 0.0023–0.0024 at step 100 on the FTM 2D wave dataset, and of 0.0012–0.0015 at step 39 and 0.024–0.027 at step 100 on the modal solver with FTM initial conditions.
+8. **Spectrum, MSE at step 39:** with the full spectrum, the median FGRU MSE at step 39 is 8.3–17 times less (joint clipping) and 5.7–8.5 times less (separate clipping) on the six datasets with plucks, and 27–88 times less on the FTM 2D wave dataset and the modal solver with FTM initial conditions.
+9. **Full spectrum against REF:** with the full spectrum, FGRU and FRNN have a lower validation MSE than REF with the same clipping mode on all eight datasets.
+10. **Clipping with the full spectrum:** the ratio of the FGRU validation MSE with joint clipping to that with separate clipping is 0.71–1.3 on the four datasets of the paper, 1.5–1.7 on the two datasets with plucks and γ=340, and 2.6–3.9 on the FTM 2D wave dataset and the modal solver with FTM initial conditions.
+11. **Plate γ=1, κ=0.1:** the full-spectrum FRNN does not diverge, but its median MSE becomes larger than the zero prediction between steps 202 and 301 (the first step at which the median over the ICs is larger, for the 3 seeds and both clipping modes).
 
 ## 4. Analysis of the 340 m/s datasets
 
 The FD solver γ=340, the modal solver γ=340 and the FTM 2D wave dataset have the same wave speed (340 m/s), grid (40 x 38 on [0, 1] x [0, 0.95] m), sample rate (48 kHz) and training horizon (40 steps).
-This section compiles the second report; its scripts (`spectra.py`, `plucks.py`) give the numbers and figures.
+`spectra.py` and `plucks.py` give the numbers and figures of this section.
 
 ### 4.1 Solvers
 
@@ -331,7 +332,7 @@ This section compiles the second report; its scripts (`spectra.py`, `plucks.py`)
 | Damping | none | none | 1/s |
 | Channels | u, ∂u/∂t | u, ∂u/∂t | p, vx, vy |
 
-The finite-difference Laplacian gives the angular frequency ω_FD = 2c √( sin²(kx hx / 2) / hx² + sin²(ky hy / 2) / hy² ) instead of ω = c|k|; the relative frequency error is approximately (kh)²/24 for small kh and depends on the direction of k.
+The finite-difference Laplacian gives the angular frequency ω_FD = 2c √( sin²(kx hx / 2) / hx² + sin²(ky hy / 2) / hy² ) instead of ω = c|k|; the relative frequency error is approximately (kh)²/24 for small kh and depends on the direction of k. On this grid, the error is more than 1% for wavelengths shorter than approximately 13 grid points, and it is larger along the axes than along the diagonal.
 
 ### 4.2 Representation of the temporal spectra
 
@@ -375,7 +376,10 @@ Frequency below which a fraction of the channel power lies (extrapolation datase
 | FTM, random | p | 3.62 kHz | 4.97 kHz | 5.81 kHz |
 | | vx | 3.58 kHz | 4.94 kHz | 5.81 kHz |
 
+- In the FTM data, the impulses and the random fields have the same spectrum. The FTM data have more power at high frequencies than the plucks (90% of the power below 5.0 kHz, against 2.7–2.9 kHz).
 - The FTM energy follows f = c|k| / 2π up to |k| ≈ 36π (its highest mode, 6.17 kHz).
+- Stationarity: the 50% / 90% quantiles of the displacement or pressure power in steps 0–499 and 1500–1999 are equal (FD solver 1.54 / 2.69 kHz; modal solver with plucks 1.54 / 2.88 kHz; FTM impulses 3.65 / 5.09 kHz; FTM random fields 3.65 / 4.99 kHz).
+
 - The FD solver energy follows the finite-difference dispersion relation; its spectrum ends at approximately 6 kHz. 65% of its displacement energy (92% of its velocity energy) is in modes with a frequency error of more than 1%, and 13% (37%) in modes with an error of more than 5%. The accumulated phase lag relative to c|k| is more than π for 0.8% (4.1%) of the energy after 39 steps and for 64% (92%) after 2000 steps.
 - The modal solver energy (plucks) follows f = c|k| / 2π up to |k| ≈ 54π (9.1 kHz). In modes with an index above 25, it has 0.5% of the displacement energy and 3.6% of the velocity energy; above |k| = 36π, 0.05% and 0.6%.
 - The training sets of the FD solver and of the modal solver with plucks have the same initial states (relative RMS difference of u: 3e-16); the relative RMS difference of u is 0.17 at step 10, 0.30 at step 20 and 0.48 at step 39.
@@ -383,11 +387,18 @@ Frequency below which a fraction of the channel power lies (extrapolation datase
 
 ### 4.4 The same plucks in four solvers
 
-`plucks.py` solves the first 10 plucks of the FD solver extrapolation dataset with an exact modal solver (the same method as `solver=modalplate`, but with the continuous pluck projected on the modes), and with the FTM with initial pressure equal to the pluck, at rest, with two mode sets: indices 1–25 (as `wave2d_ftm`) and 0–25 without the static (0, 0) mode.
+`plucks.py` solves the first 10 plucks of the FD solver extrapolation dataset (same centres and widths, regenerated from numpy seed 5) with four solvers:
+
+- **FD solver:** the dataset.
+- **Modal solver:** the same PDE, boundary conditions, grid and plucks, solved exactly in the sine modes that the grid resolves (m ≤ 38, n ≤ 36). The initial coefficients are the sine transform of the continuous pluck (the same method as `solver=modalplate`, which projects the pluck on the grid).
+- **FTM, indices 1–25:** `WaveSolver2D`, with an initial pressure equal to the pluck, at rest. The modal input is the integral of the pluck times the eigenfunction `Ka3`; `create_impulse` uses `Ka3` at one point, which is the same integral for a delta.
+- **FTM, indices 0–25:** the same, with the modes that have one index 0 added (not the static (0, 0) mode). The norm of cos(0) over a side is two times the norm of the other modes, so the scaling factor of these modes is multiplied by 2.
 
 ![Plucks in four solvers](fig_plucks.png)
 
 - With indices 1–25, the FTM modes cannot represent 40% (in norm) of a pluck (its mean and its profiles that are constant in x or y); with indices 0–25, 8% (its mean).
+- Initial fields (median relative error over 10 ICs, against the part of the pluck that the modes can represent): modal solver 0.023 (against the pluck on the grid); FTM indices 1–25 0.075; FTM indices 0–25 0.072.
+- Temporal spectra of the plucks (50 / 90 / 99% of the power, same 10 ICs): FD solver 1.61 / 2.83 / 3.82 kHz; modal solver 1.63 / 3.05 / 4.37 kHz; FTM indices 1–25 1.75 / 3.12 / 4.27 kHz; FTM indices 0–25 1.66 / 3.02 / 4.20 kHz.
 - Correlation of the fields (median over 10 ICs; FTM pairs at least 5 grid points from the walls):
 
 | Pair | Step 10 | 20 | 39 | 60 | 100 | 200 | 1999 |
@@ -538,8 +549,8 @@ The first three come from the list of untested explanations in the thesis chapte
 ### Replication compared with the paper
 
 1. **One dataset for all seeds.** In the paper, each seed simulated its own training data; here all seeds and variants share one dataset (data seed 0), so the seed-to-seed variation does not include the variation of the data. The paper's validation table averages 9 (model, validation set) pairs; the tables here average 3.
-2. **Batch order.** In the paper, the batch order changed with the seed; here the data seed sets it, so it is the same for all seeds and variants.
-3. **Initial weights.** In the paper, the three models drew their initial weights one after the other from the same seed; here each model has its own seed (3 x seed + model index).
+2. **Batch order.** In the paper, the batch order came from the global random state after the initialisation of the models, so it changed with the seed; here the data seed sets it, so it is the same for all seeds and variants.
+3. **Initial weights.** In the paper, the three models drew their initial weights one after the other from the same seed; here each model has its own seed (3 x seed + model index). Thus "seed 0" does not give the same initial weights as seed 0 in the paper.
 4. **Normalisation.** Both normalise each channel by a scale without subtracting a mean. The paper used the standard deviation of output steps 1–39 of all 1024 trajectories, validation included; here the scale comes from all 40 steps of the training split only (see [section 1](#training-and-data) for the float32 calculation).
 5. **Optimisers.** The paper used one AdamW optimiser and one schedule for all three models; here each model has its own, with the same settings. The updates are the same in exact arithmetic; this was not checked numerically.
 6. **Software and hardware.** The paper used PyTorch 2.0.0 (Python 3.9) and an A100 GPU; this sweep used PyTorch 2.14.1 with CUDA 12.6, NumPy 2, and Ampere or Hopper GPUs. The `torch.nn.DataParallel` wrapper is removed.
@@ -562,7 +573,7 @@ The first three come from the list of untested explanations in the thesis chapte
 ### Evaluation and analysis
 
 16. **Evaluation code.** The evaluation runs the models one at a time to use less memory (PR #12); the results are the same.
-17. **Number of ICs.** The pluck comparison of section 4.4 uses 10 of the 30 extrapolation ICs and gives medians.
+17. **Number of ICs.** The pluck comparison of section 4.4 uses 10 of the 30 extrapolation ICs and gives medians. The FTM plucks with indices 0–25 use a mode set that is different from the `wave2d_ftm` dataset; the scripts do not change `WaveSolver2D`.
 18. **Figure label.** The example figures of section 3.5 label the y-axis "displacement MSE"; for the FTM 2D wave dataset, they show the pressure.
 
 ## Reproduce
@@ -580,5 +591,7 @@ uv run python docs/results/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/spectra.py $FA2023_OUTPUT/datasets
 uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
 ```
+
+Durations on an RTX 3060 Laptop GPU (6 GB), for the 96 runs: `validate_2d_plate.py` about 4 min; `evaluate_extrapolation.py` about 20 min per dataset (12 runs); `long_term_mse.py` about 40 min; `spectra.py` and `plucks.py` a few minutes on the CPU; the other scripts seconds.
 
 `evaluate_extrapolation.py` can also run on one subdirectory of the sweep (for example, one dataset); `tables.py` reads every `divergence.feather` under the sweep directory.
