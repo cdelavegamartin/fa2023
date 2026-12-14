@@ -15,7 +15,7 @@ all 1999 predicted steps (index k is time step k + 1) and all channels of the da
 models, steps and channels name the axes.
 
 Usage, from the repository root:
-    uv run python docs/results/compiled-report/long_term_mse.py $FA2023_OUTPUT/fullspectrumsweep out.feather
+    uv run python docs/results/long_term_mse.py $FA2023_OUTPUT/fullspectrumsweep out.feather
 """
 
 import sys
@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repository root
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
 
 from evaluate_extrapolation import extrapolation_data  # noqa: E402
 from platefno.util.conf import get_config  # noqa: E402

@@ -14,7 +14,7 @@ decimals for the rate of diverging runs (its resolution is 1/60); median [min, m
 two significant figures for the MSE at a step.
 
 Usage, from the repository root:
-    uv run python docs/results/compiled-report/tables.py $FA2023_OUTPUT/fullspectrumsweep
+    uv run python docs/results/tables.py $FA2023_OUTPUT/fullspectrumsweep
 """
 
 import sys

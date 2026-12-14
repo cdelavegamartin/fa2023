@@ -10,7 +10,7 @@ target power per IC type; writes fig_ic_types_<dataset>.png (per-IC curves of th
 full-spectrum, joint-clipping runs, coloured by IC type, line style by seed).
 
 Usage, from the repository root:
-    uv run python docs/results/compiled-report/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
+    uv run python docs/results/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
 """
 
 import sys

@@ -4,8 +4,8 @@ Status: results of tasks 1–192 of `slurm/fullsweep.sbatch` (all tasks).
 
 This document compiles two reports and extends them with the results of the modal solver runs (plucks and FTM initial conditions):
 
-- [`../full-spectrum-sweep/README.md`](../full-spectrum-sweep/README.md): the full sweep (spectrum and gradient clipping), compared with the paper;
-- [`../plate-vs-wave2d-spectra/README.md`](../plate-vs-wave2d-spectra/README.md): the comparison of the plate with γ=340, κ=0 and the FTM 2D wave dataset.
+- [`full-spectrum-sweep/README.md`](full-spectrum-sweep/README.md): the full sweep (spectrum and gradient clipping), compared with the paper;
+- [`plate-vs-wave2d-spectra/README.md`](plate-vs-wave2d-spectra/README.md): the comparison of the plate with γ=340, κ=0 and the FTM 2D wave dataset.
 
 The figures are the figures of these two reports.
 All tables come from `tables.py` in this directory (see [Reproduce](#reproduce)), except the tables in the sections on the dataset analysis, which come from the scripts of the second report.
@@ -298,9 +298,9 @@ Displacement MSE per step of the 30 extrapolation ICs for the 3 seeds, joint cli
 
 | Dataset | Original spectrum | Full spectrum |
 |---|---|---|
-| Plate γ=1, κ=0.1 | ![](../full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_original_joint.png) | ![](../full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_full_joint.png) |
-| FTM 2D wave | ![](../full-spectrum-sweep/extrapolation_wave2d_original_joint.png) | ![](../full-spectrum-sweep/extrapolation_wave2d_full_joint.png) |
-| FD solver γ=340, plucks | ![](../full-spectrum-sweep/extrapolation_plate_gamma340_original_joint.png) | ![](../full-spectrum-sweep/extrapolation_plate_gamma340_full_joint.png) |
+| Plate γ=1, κ=0.1 | ![](full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_original_joint.png) | ![](full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_full_joint.png) |
+| FTM 2D wave | ![](full-spectrum-sweep/extrapolation_wave2d_original_joint.png) | ![](full-spectrum-sweep/extrapolation_wave2d_full_joint.png) |
+| FD solver γ=340, plucks | ![](full-spectrum-sweep/extrapolation_plate_gamma340_original_joint.png) | ![](full-spectrum-sweep/extrapolation_plate_gamma340_full_joint.png) |
 
 ### 3.6 Observations
 
@@ -340,9 +340,9 @@ The finite-difference Laplacian gives the angular frequency ω_FD = 2c √( sin�
 - The spectra use the 2000-step extrapolation datasets (resolution 24 Hz; a 40-step window gives 1.2 kHz). The 50% and 90% quantiles of steps 0–499 and 1500–1999 are equal for all datasets.
 - The figures show the power in 200 Hz bands (dB) and the cumulative power (linear); a wavenumber–frequency map separates the excited modes from the dispersion relation.
 
-![Temporal spectra](../plate-vs-wave2d-spectra/fig_temporal_spectra.png)
+![Temporal spectra](plate-vs-wave2d-spectra/fig_temporal_spectra.png)
 
-![Wavenumber-frequency energy](../plate-vs-wave2d-spectra/fig_wavenumber_frequency.png)
+![Wavenumber-frequency energy](plate-vs-wave2d-spectra/fig_wavenumber_frequency.png)
 
 ### 4.3 Spectral results
 
@@ -369,7 +369,7 @@ Frequency below which a fraction of the channel power lies (extrapolation datase
 
 `plucks.py` solves the first 10 plucks of the FD solver extrapolation dataset with an exact modal solver (the same method as `solver=modalplate`, but with the continuous pluck projected on the modes), and with the FTM with initial pressure equal to the pluck, at rest, with two mode sets: indices 1–25 (as `wave2d_ftm`) and 0–25 without the static (0, 0) mode.
 
-![Plucks in four solvers](../plate-vs-wave2d-spectra/fig_plucks.png)
+![Plucks in four solvers](plate-vs-wave2d-spectra/fig_plucks.png)
 
 - With indices 1–25, the FTM modes cannot represent 40% (in norm) of a pluck (its mean and its profiles that are constant in x or y); with indices 0–25, 8% (its mean).
 - Correlation of the fields (median over 10 ICs; FTM pairs at least 5 grid points from the walls):
@@ -557,10 +557,10 @@ From the repository root, with the runs in `$FA2023_OUTPUT/fullspectrumsweep` an
 uv sync --extra cu126
 uv run python validate_2d_plate.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python evaluate_extrapolation.py $FA2023_OUTPUT/fullspectrumsweep
-uv run python docs/results/compiled-report/long_term_mse.py $FA2023_OUTPUT/fullspectrumsweep $FA2023_OUTPUT/fullspectrumsweep/long_term_mse.feather
-uv run python docs/results/compiled-report/tables.py $FA2023_OUTPUT/fullspectrumsweep
-uv run python docs/results/compiled-report/plots.py $FA2023_OUTPUT/fullspectrumsweep
-uv run python docs/results/compiled-report/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
+uv run python docs/results/long_term_mse.py $FA2023_OUTPUT/fullspectrumsweep $FA2023_OUTPUT/fullspectrumsweep/long_term_mse.feather
+uv run python docs/results/tables.py $FA2023_OUTPUT/fullspectrumsweep
+uv run python docs/results/plots.py $FA2023_OUTPUT/fullspectrumsweep
+uv run python docs/results/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/plate-vs-wave2d-spectra/spectra.py $FA2023_OUTPUT/datasets
 uv run python docs/results/plate-vs-wave2d-spectra/plucks.py $FA2023_OUTPUT/datasets 10
 ```
