@@ -56,9 +56,9 @@ The evaluation writes, under the sweep directory:
 | Dataset | Solver | Initial conditions | Tasks | In the paper |
 |---|---|---|---|---|
 | Plate γ=1, κ=0.1; γ=1, κ=1; γ=100, κ=0.1; γ=100, κ=1 | Finite-difference plate, frequency-dependent damping | Plucks | 1–96 | Yes |
-| FD plate γ=340, κ=0 | Finite-difference plate, no damping; wave speed of the 2D wave equation of Parker et al. | Plucks | 97–120 | No |
+| FD solver γ=340, plucks | Finite-difference plate solver with κ=0, no damping; wave speed of the 2D wave equation of Parker et al. | Plucks | 97–120 | No |
 | FTM 2D wave | FTM solver of the 2D wave equation of Parker et al. (rigid walls, 25 modes per dimension, 3 channels, damping 1/s) | First half impulses, second half random fields | 121–144 | No |
-| Modal solver γ=340, plucks | The PDE, grid, boundary conditions and initial conditions of the FD plate γ=340, solved exactly in the plate's sine modes (`solver=modalplate`) | Plucks | 145–168 | No |
+| Modal solver γ=340, plucks | The PDE, grid, boundary conditions and initial conditions of the FD solver γ=340, solved exactly in its sine modes (`solver=modalplate`) | Plucks | 145–168 | No |
 | Modal solver γ=340, FTM initial conditions | `solver=modalplate`, γ=340, κ=0; the impulses and random fields of the FTM 2D wave dataset, in sine modes 1–25 (`train.ic=ftm_impulse_random`) | First half impulses, second half random fields | 169–192 | No |
 
 With κ=0, the plate PDE is the 2D wave equation u_tt = γ² ∇²u, with u = 0 and ∇²u = 0 at the edges.
@@ -86,9 +86,9 @@ Displacement:
 | Plate γ=100, κ=1 | FGRU | 0.0065 (0.0004) | 0.0007 (0.0002) | 0.0040 (0.0005) | 0.0006 (0.0003) | 0.0072 (0.0002) |
 | Plate γ=100, κ=1 | FRNN | 0.004 (0.005) | 0.0008 (0.0003) | 0.003 (0.003) | 0.00070 (0.00011) | 0.0012 (0.0003) |
 | Plate γ=100, κ=1 | REF | 0.0024 (0.0007) | 0.0024 (0.0008) | 0.0027 (0.0009) | 0.0026 (0.0009) | 0.0016 (0.0001) |
-| FD plate γ=340, κ=0 | FGRU | 0.028 (0.004) | 0.0027 (0.0005) | 0.013 (0.004) | 0.0016 (0.0004) | – |
-| FD plate γ=340, κ=0 | FRNN | 0.0053 (0.0015) | 0.0006 (0.0003) | 0.0050 (0.0011) | 0.0006 (0.0003) | – |
-| FD plate γ=340, κ=0 | REF | 0.007 (0.003) | 0.008 (0.005) | 0.007 (0.004) | 0.007 (0.004) | – |
+| FD solver γ=340, plucks | FGRU | 0.028 (0.004) | 0.0027 (0.0005) | 0.013 (0.004) | 0.0016 (0.0004) | – |
+| FD solver γ=340, plucks | FRNN | 0.0053 (0.0015) | 0.0006 (0.0003) | 0.0050 (0.0011) | 0.0006 (0.0003) | – |
+| FD solver γ=340, plucks | REF | 0.007 (0.003) | 0.008 (0.005) | 0.007 (0.004) | 0.007 (0.004) | – |
 | Modal solver γ=340, plucks | FGRU | 0.024 (0.003) | 0.00262 (0.00017) | 0.014 (0.003) | 0.0017 (0.0005) | – |
 | Modal solver γ=340, plucks | FRNN | 0.0061 (0.0009) | 0.0008 (0.0004) | 0.0055 (0.0005) | 0.0008 (0.0003) | – |
 | Modal solver γ=340, plucks | REF | 0.005 (0.002) | 0.006 (0.003) | 0.006 (0.002) | 0.006 (0.002) | – |
@@ -115,9 +115,9 @@ Velocity:
 | Plate γ=100, κ=1 | FGRU | 0.0123 (0.0012) | 0.0013 (0.0005) | 0.0073 (0.0010) | 0.0012 (0.0005) |
 | Plate γ=100, κ=1 | FRNN | 0.009 (0.011) | 0.0015 (0.0006) | 0.008 (0.008) | 0.00135 (0.00019) |
 | Plate γ=100, κ=1 | REF | 0.0055 (0.0013) | 0.0053 (0.0013) | 0.0061 (0.0017) | 0.0060 (0.0017) |
-| FD plate γ=340, κ=0 | FGRU | 0.049 (0.007) | 0.0063 (0.0011) | 0.024 (0.005) | 0.0034 (0.0007) |
-| FD plate γ=340, κ=0 | FRNN | 0.015 (0.004) | 0.0015 (0.0009) | 0.014 (0.003) | 0.0015 (0.0008) |
-| FD plate γ=340, κ=0 | REF | 0.012 (0.003) | 0.013 (0.005) | 0.013 (0.003) | 0.013 (0.004) |
+| FD solver γ=340, plucks | FGRU | 0.049 (0.007) | 0.0063 (0.0011) | 0.024 (0.005) | 0.0034 (0.0007) |
+| FD solver γ=340, plucks | FRNN | 0.015 (0.004) | 0.0015 (0.0009) | 0.014 (0.003) | 0.0015 (0.0008) |
+| FD solver γ=340, plucks | REF | 0.012 (0.003) | 0.013 (0.005) | 0.013 (0.003) | 0.013 (0.004) |
 | Modal solver γ=340, plucks | FGRU | 0.052 (0.011) | 0.0073 (0.0011) | 0.031 (0.005) | 0.0044 (0.0016) |
 | Modal solver γ=340, plucks | FRNN | 0.020 (0.002) | 0.0019 (0.0007) | 0.0183 (0.0012) | 0.0019 (0.0007) |
 | Modal solver γ=340, plucks | REF | 0.012 (0.003) | 0.013 (0.004) | 0.013 (0.003) | 0.013 (0.003) |
@@ -146,9 +146,9 @@ The paper column is from the paper's table of diverging runs.
 | Plate γ=100, κ=1 | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
 | Plate γ=100, κ=1 | FRNN | 0.96 [0.87, 1.00] | 0.63 [0.00, 0.97] | 1.00 [1.00, 1.00] | 0.87 [0.60, 1.00] | 0.83 [0.60, 1.00] |
 | Plate γ=100, κ=1 | REF | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] |
-| FD plate γ=340, κ=0 | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
-| FD plate γ=340, κ=0 | FRNN | 0.99 [0.97, 1.00] | 1.00 [1.00, 1.00] | 0.97 [0.90, 1.00] | 1.00 [1.00, 1.00] | – |
-| FD plate γ=340, κ=0 | REF | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.33 [0.00, 1.00] | 0.29 [0.00, 0.87] | – |
+| FD solver γ=340, plucks | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
+| FD solver γ=340, plucks | FRNN | 0.99 [0.97, 1.00] | 1.00 [1.00, 1.00] | 0.97 [0.90, 1.00] | 1.00 [1.00, 1.00] | – |
+| FD solver γ=340, plucks | REF | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.33 [0.00, 1.00] | 0.29 [0.00, 0.87] | – |
 | Modal solver γ=340, plucks | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
 | Modal solver γ=340, plucks | FRNN | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 0.76 [0.27, 1.00] | 0.82 [0.47, 1.00] | – |
 | Modal solver γ=340, plucks | REF | 0.28 [0.00, 0.83] | 0.58 [0.00, 1.00] | 0.33 [0.00, 1.00] | 0.33 [0.00, 1.00] | – |
@@ -177,9 +177,9 @@ Step 39 (the last step of the training horizon):
 | Plate γ=100, κ=1 | FGRU | 0.015 [0.013, 0.016] | 0.0009 [0.0009, 0.0017] | 0.0095 [0.0074, 0.011] | 0.0011 [0.00062, 0.0015] | 0.87 |
 | Plate γ=100, κ=1 | FRNN | 0.0016 [0.0014, 0.014] | 0.0012 [0.00082, 0.0017] | 0.0017 [0.0016, 0.0099] | 0.0012 [0.001, 0.0013] | 0.87 |
 | Plate γ=100, κ=1 | REF | 0.0032 [0.0026, 0.0058] | 0.0034 [0.0024, 0.0057] | 0.0034 [0.0031, 0.0068] | 0.0035 [0.0026, 0.0063] | 0.87 |
-| FD plate γ=340, κ=0 | FGRU | 0.057 [0.044, 0.076] | 0.0068 [0.0054, 0.0069] | 0.027 [0.017, 0.035] | 0.0042 [0.0031, 0.0047] | 0.98 |
-| FD plate γ=340, κ=0 | FRNN | 0.015 [0.0086, 0.016] | 0.0015 [0.00093, 0.0024] | 0.015 [0.009, 0.015] | 0.0016 [0.00097, 0.0025] | 0.98 |
-| FD plate γ=340, κ=0 | REF | 0.03 [0.0084, 0.034] | 0.03 [0.0081, 0.043] | 0.031 [0.0081, 0.034] | 0.03 [0.0081, 0.034] | 0.98 |
+| FD solver γ=340, plucks | FGRU | 0.057 [0.044, 0.076] | 0.0068 [0.0054, 0.0069] | 0.027 [0.017, 0.035] | 0.0042 [0.0031, 0.0047] | 0.98 |
+| FD solver γ=340, plucks | FRNN | 0.015 [0.0086, 0.016] | 0.0015 [0.00093, 0.0024] | 0.015 [0.009, 0.015] | 0.0016 [0.00097, 0.0025] | 0.98 |
+| FD solver γ=340, plucks | REF | 0.03 [0.0084, 0.034] | 0.03 [0.0081, 0.043] | 0.031 [0.0081, 0.034] | 0.03 [0.0081, 0.034] | 0.98 |
 | Modal solver γ=340, plucks | FGRU | 0.068 [0.064, 0.069] | 0.0073 [0.006, 0.0075] | 0.044 [0.037, 0.048] | 0.0053 [0.0028, 0.0059] | 0.98 |
 | Modal solver γ=340, plucks | FRNN | 0.022 [0.013, 0.023] | 0.0023 [0.0013, 0.0027] | 0.017 [0.013, 0.02] | 0.002 [0.0013, 0.0025] | 0.98 |
 | Modal solver γ=340, plucks | REF | 0.022 [0.0065, 0.028] | 0.029 [0.0065, 0.042] | 0.025 [0.0074, 0.031] | 0.025 [0.0073, 0.034] | 0.98 |
@@ -206,9 +206,9 @@ Step 100:
 | Plate γ=100, κ=1 | FGRU | 0.98 [0.94, 2.2] | 1 [0.88, 1.2] | 0.95 [0.92, 2.4] | 1.1 [0.91, 1.1] | 0.89 |
 | Plate γ=100, κ=1 | FRNN | 0.95 [0.89, 1] | 0.85 [0.84, 1.9] | 1 [0.93, 1.2] | 0.79 [0.78, 1.9] | 0.89 |
 | Plate γ=100, κ=1 | REF | 3.1e+12 [1.3e+07, 1.2e+18] | 8.6e+21 [2e+13, 8.3e+31] | 2.4e+18 [2.5, 1.7e+24] | 2.6e+20 [8.2e+07, 1.4e+32] | 0.89 |
-| FD plate γ=340, κ=0 | FGRU | 1.3 [1.1, 1.9] | 1.2 [1, 1.4] | 1.4 [1.2, 1.6] | 1.2 [1.2, 1.2] | 1 |
-| FD plate γ=340, κ=0 | FRNN | 1.4 [1.1, 8.9] | 1.3 [1.1, 6.6] | 2 [1.1, 9.3] | 1.2 [1.1, 2.9] | 1 |
-| FD plate γ=340, κ=0 | REF | 1.3 [1.2, 1.5] | 1.3 [1.1, 1.5] | 1.2 [1.1, 2.8e+10] | 1.2 [1.2, 3.1e+06] | 1 |
+| FD solver γ=340, plucks | FGRU | 1.3 [1.1, 1.9] | 1.2 [1, 1.4] | 1.4 [1.2, 1.6] | 1.2 [1.2, 1.2] | 1 |
+| FD solver γ=340, plucks | FRNN | 1.4 [1.1, 8.9] | 1.3 [1.1, 6.6] | 2 [1.1, 9.3] | 1.2 [1.1, 2.9] | 1 |
+| FD solver γ=340, plucks | REF | 1.3 [1.2, 1.5] | 1.3 [1.1, 1.5] | 1.2 [1.1, 2.8e+10] | 1.2 [1.2, 3.1e+06] | 1 |
 | Modal solver γ=340, plucks | FGRU | 1.2 [1.1, 1.2] | 1.2 [1.2, 1.2] | 1.3 [1.1, 2.1] | 1.2 [1.2, 1.6] | 1 |
 | Modal solver γ=340, plucks | FRNN | 1.6 [1, 8.2] | 9.8 [2.8, 68] | 2.3 [1.1, 4.2] | 6.7 [2.3, 77] | 1 |
 | Modal solver γ=340, plucks | REF | 1.2e+02 [1.1, 1.6e+02] | 2.3 [1.1, 45] | 1.1 [1, 4.8e+03] | 1.2 [1.1, 1.2e+13] | 1 |
@@ -235,9 +235,9 @@ Step 1000:
 | Plate γ=100, κ=1 | FGRU | 1.1 [1, 1.3] | 0.85 [0.83, 0.91] | 1.1 [1.1, 1.7] | 0.85 [0.85, 1.1] | 0.82 |
 | Plate γ=100, κ=1 | FRNN | ∞ [∞, ∞] | ∞ [1.2e+05, ∞] | ∞ [∞, ∞] | 1.7e+38 [1.4, ∞] | 0.82 |
 | Plate γ=100, κ=1 | REF | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | 0.82 |
-| FD plate γ=340, κ=0 | FGRU | 1.2 [1.1, 1.3] | 1.3 [1.1, 1.6] | 1.4 [1.1, 1.5] | 1.2 [1.2, 1.8] | 0.97 |
-| FD plate γ=340, κ=0 | FRNN | ∞ [∞, ∞] | ∞ [1.2e+32, ∞] | ∞ [∞, ∞] | ∞ [1.3e+34, ∞] | 0.97 |
-| FD plate γ=340, κ=0 | REF | 0.98 [0.97, 1.3] | 1.2 [0.97, 1.6] | 0.99 [0.97, ∞] | 0.98 [0.97, ∞] | 0.97 |
+| FD solver γ=340, plucks | FGRU | 1.2 [1.1, 1.3] | 1.3 [1.1, 1.6] | 1.4 [1.1, 1.5] | 1.2 [1.2, 1.8] | 0.97 |
+| FD solver γ=340, plucks | FRNN | ∞ [∞, ∞] | ∞ [1.2e+32, ∞] | ∞ [∞, ∞] | ∞ [1.3e+34, ∞] | 0.97 |
+| FD solver γ=340, plucks | REF | 0.98 [0.97, 1.3] | 1.2 [0.97, 1.6] | 0.99 [0.97, ∞] | 0.98 [0.97, ∞] | 0.97 |
 | Modal solver γ=340, plucks | FGRU | 1.2 [1.1, 1.4] | 1.3 [1.1, 1.4] | 1.3 [1.2, 1.5] | 1.3 [1.3, 2.4] | 1 |
 | Modal solver γ=340, plucks | FRNN | ∞ [3.4e+38, ∞] | 3.4e+38 [2.2e+25, ∞] | ∞ [1.4, ∞] | 3.4e+38 [1.5e+05, ∞] | 1 |
 | Modal solver γ=340, plucks | REF | 3.3e+09 [1, 3.4e+38] | 3.4e+38 [1, ∞] | 1.2 [1, 3.4e+38] | 1.3 [1, ∞] | 1 |
@@ -264,9 +264,9 @@ Step 1999 (the last step of the extrapolation):
 | Plate γ=100, κ=1 | FGRU | 1 [0.9, 1] | 0.82 [0.76, 0.89] | 0.88 [0.77, 1.3] | 0.82 [0.81, 0.93] | 0.69 |
 | Plate γ=100, κ=1 | FRNN | ∞ [∞, ∞] | ∞ [2.4e+10, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | 0.69 |
 | Plate γ=100, κ=1 | REF | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | 0.69 |
-| FD plate γ=340, κ=0 | FGRU | 1.2 [1.1, 1.5] | 1.4 [1.1, 1.6] | 1.3 [1.2, 2.4] | 1.3 [1.3, 1.7] | 1.1 |
-| FD plate γ=340, κ=0 | FRNN | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | 1.1 |
-| FD plate γ=340, κ=0 | REF | 1.1 [1.1, 1.4] | 1.6 [1.1, 1.8] | 1.1 [1.1, ∞] | 1.1 [1.1, ∞] | 1.1 |
+| FD solver γ=340, plucks | FGRU | 1.2 [1.1, 1.5] | 1.4 [1.1, 1.6] | 1.3 [1.2, 2.4] | 1.3 [1.3, 1.7] | 1.1 |
+| FD solver γ=340, plucks | FRNN | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | ∞ [∞, ∞] | 1.1 |
+| FD solver γ=340, plucks | REF | 1.1 [1.1, 1.4] | 1.6 [1.1, 1.8] | 1.1 [1.1, ∞] | 1.1 [1.1, ∞] | 1.1 |
 | Modal solver γ=340, plucks | FGRU | 1.1 [1, 1.2] | 1.3 [1.1, 1.3] | 1.1 [1.1, 1.4] | 1.3 [1.2, 2.4] | 1 |
 | Modal solver γ=340, plucks | FRNN | ∞ [∞, ∞] | ∞ [3.4e+38, ∞] | ∞ [1.4, ∞] | ∞ [2.3e+09, ∞] | 1 |
 | Modal solver γ=340, plucks | REF | 7.5e+16 [1, ∞] | ∞ [1, ∞] | 1.1 [1, ∞] | 1.3 [1, ∞] | 1 |
@@ -287,7 +287,7 @@ For each run, the median over the ICs of the displacement MSE at each step; the 
 | Plate γ=1, κ=1 | ![](fig_long_term_gamma_1.0-kappa_1.0-damping_freqdependent-ic_pluck.png) |
 | Plate γ=100, κ=0.1 | ![](fig_long_term_gamma_100.0-kappa_0.1-damping_freqdependent-ic_pluck.png) |
 | Plate γ=100, κ=1 | ![](fig_long_term_gamma_100.0-kappa_1.0-damping_freqdependent-ic_pluck.png) |
-| FD plate γ=340, κ=0 | ![](fig_long_term_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
+| FD solver γ=340, plucks | ![](fig_long_term_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
 | Modal solver γ=340, plucks | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
 | Modal solver γ=340, FTM initial conditions | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_impulse_random.png) |
 | FTM 2D wave | ![](fig_long_term_wave2d_ftm-ic_impulse_random.png) |
@@ -300,28 +300,28 @@ Displacement MSE per step of the 30 extrapolation ICs for the 3 seeds, joint cli
 |---|---|---|
 | Plate γ=1, κ=0.1 | ![](../full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_original_joint.png) | ![](../full-spectrum-sweep/extrapolation_plate_gamma1_kappa0.1_full_joint.png) |
 | FTM 2D wave | ![](../full-spectrum-sweep/extrapolation_wave2d_original_joint.png) | ![](../full-spectrum-sweep/extrapolation_wave2d_full_joint.png) |
-| FD plate γ=340, κ=0 | ![](../full-spectrum-sweep/extrapolation_plate_gamma340_original_joint.png) | ![](../full-spectrum-sweep/extrapolation_plate_gamma340_full_joint.png) |
+| FD solver γ=340, plucks | ![](../full-spectrum-sweep/extrapolation_plate_gamma340_original_joint.png) | ![](../full-spectrum-sweep/extrapolation_plate_gamma340_full_joint.png) |
 
 ### 3.6 Observations
 
 Quantities from the tables above; ranges are over the datasets or variants named.
 
 1. **Original, joint, compared with the paper (4 plate datasets):** FGRU validation MSE 0.0007–0.0065 against 0.0007–0.0072 in the paper; FRNN 0.0031–0.0093 against 0.0011–0.0028 (about 3x); REF 0.0023–0.0034 against 0.0016–0.0023 (1.2–1.5x). FGRU has a rate of diverging runs of 0 on all 4 datasets, as in the paper; FRNN 0.35–0.96 against 0.32–0.83; REF 0.68–1.00 against 0.68–1.00.
-2. **Spectrum, validation MSE:** with the full spectrum, the validation MSE of FGRU is 7–12 times less on the six datasets with plucks (FD plates and modal solver, joint clipping), 40–100 times less on the FTM 2D wave dataset and 36–130 times less on the modal solver with FTM initial conditions. For FRNN, it is 5–12 times less on the datasets with plucks, except at γ=100, κ=0.1 (about 2 times), about 400 times less on the FTM 2D wave dataset and 210–290 times less on the modal solver with FTM initial conditions. With separate clipping, the REF values are identical for the two spectra.
+2. **Spectrum, validation MSE:** with the full spectrum, the validation MSE of FGRU is 7–12 times less on the six datasets with plucks (FD solver and modal solver, joint clipping), 40–100 times less on the FTM 2D wave dataset and 36–130 times less on the modal solver with FTM initial conditions. For FRNN, it is 5–12 times less on the datasets with plucks, except at γ=100, κ=0.1 (about 2 times), about 400 times less on the FTM 2D wave dataset and 210–290 times less on the modal solver with FTM initial conditions. With separate clipping, the REF values are identical for the two spectra.
 3. **Original spectrum on the FTM 2D wave dataset and the modal solver with FTM initial conditions:** validation MSE of FGRU and FRNN 0.17–0.18 (FTM) and 0.16–0.18 (modal solver), against 0.0039–0.0040 (FTM) and 0.0051–0.0052 (modal solver) for REF.
 4. **Clipping:** with the original spectrum, separate clipping gives a 1.6–2.1 times smaller FGRU validation MSE than joint clipping on the six datasets with plucks. With the full spectrum and joint clipping, the REF validation MSE is 0.0065 on the FTM 2D wave dataset and 0.009 on the modal solver with FTM initial conditions, against 0.0039 and 0.0051 with the original spectrum.
-5. **Spectrum, divergence:** with the full spectrum, the rate of diverging runs of FRNN is 0 on the plate γ=1, κ=0.1, on the FTM 2D wave dataset and on the modal solver with FTM initial conditions (both clipping modes); with the original spectrum, it is 0.79 on the FTM 2D wave dataset and 0.98–0.99 on the modal solver with FTM initial conditions. On the FD plate γ=340 and the modal solver with plucks, it is 0.76–1.00 for all four variants. REF has a rate of 0 on the FTM 2D wave dataset and on the modal solver with FTM initial conditions for all four variants.
+5. **Spectrum, divergence:** with the full spectrum, the rate of diverging runs of FRNN is 0 on the plate γ=1, κ=0.1, on the FTM 2D wave dataset and on the modal solver with FTM initial conditions (both clipping modes); with the original spectrum, it is 0.79 on the FTM 2D wave dataset and 0.98–0.99 on the modal solver with FTM initial conditions. On the FD solver γ=340 and the modal solver with plucks, it is 0.76–1.00 for all four variants. REF has a rate of 0 on the FTM 2D wave dataset and on the modal solver with FTM initial conditions for all four variants.
 6. **MSE at step 1999:** on all six datasets with plucks, the FGRU MSE at step 1999 is 0.42–1.4 (medians over the seeds), against a zero prediction of 0.42–1.1 for the same datasets. The full-spectrum FRNN has a median MSE at step 1999 of 0.11–0.12 on the FTM 2D wave dataset (zero prediction 0.92) and of 0.53 (separate clipping) and 0.94 (joint clipping) on the modal solver with FTM initial conditions (zero prediction 1.0); these are the only (dataset, model, variant) with a median MSE at step 1999 less than the zero prediction.
-7. **Time after the training horizon:** on the FD plate γ=340 and the modal solver with plucks, the median MSE of all models and variants is 0.0015–0.068 at step 39, 0.55–1.0 at step 60 and 1.1 or more at step 100, against a zero prediction of approximately 1.0. On the FTM 2D wave dataset and the modal solver with FTM initial conditions, the median MSE of REF and of the full-spectrum FGRU and FRNN increases by a factor of 2–6 between steps 39 and 60 (FTM: 2.1–4.1; modal solver: 3.3–6.2). The full-spectrum FRNN has a median MSE of 0.00047 at step 39 and 0.0023–0.0024 at step 100 on the FTM 2D wave dataset, and of 0.0012–0.0015 at step 39 and 0.024–0.027 at step 100 on the modal solver with FTM initial conditions.
+7. **Time after the training horizon:** on the FD solver γ=340 and the modal solver with plucks, the median MSE of all models and variants is 0.0015–0.068 at step 39, 0.55–1.0 at step 60 and 1.1 or more at step 100, against a zero prediction of approximately 1.0. On the FTM 2D wave dataset and the modal solver with FTM initial conditions, the median MSE of REF and of the full-spectrum FGRU and FRNN increases by a factor of 2–6 between steps 39 and 60 (FTM: 2.1–4.1; modal solver: 3.3–6.2). The full-spectrum FRNN has a median MSE of 0.00047 at step 39 and 0.0023–0.0024 at step 100 on the FTM 2D wave dataset, and of 0.0012–0.0015 at step 39 and 0.024–0.027 at step 100 on the modal solver with FTM initial conditions.
 
 ## 4. Analysis of the 340 m/s datasets
 
-The FD plate γ=340, the modal solver γ=340 and the FTM 2D wave dataset have the same wave speed (340 m/s), grid (40 x 38 on [0, 1] x [0, 0.95] m), sample rate (48 kHz) and training horizon (40 steps).
+The FD solver γ=340, the modal solver γ=340 and the FTM 2D wave dataset have the same wave speed (340 m/s), grid (40 x 38 on [0, 1] x [0, 0.95] m), sample rate (48 kHz) and training horizon (40 steps).
 This section compiles the second report; its scripts (`spectra.py`, `plucks.py`) give the numbers and figures.
 
 ### 4.1 Solvers
 
-| | FD plate γ=340 | Modal solver γ=340 | FTM 2D wave |
+| | FD solver γ=340 | Modal solver γ=340 | FTM 2D wave |
 |---|---|---|---|
 | PDE | u_tt = c² ∇²u | u_tt = c² ∇²u | acoustic wave equation in (p, vx, vy) |
 | Boundary condition | u = 0 | u = 0 | rigid walls, ∂p/∂n = 0 |
@@ -335,7 +335,7 @@ The finite-difference Laplacian gives the angular frequency ω_FD = 2c √( sin�
 
 ### 4.2 Representation of the temporal spectra
 
-- Power spectra are averaged over all grid points and all ICs. For the orthonormal modal transforms of the solvers (DST-I of the interior points for the FD plate and the modal solver, DCT-I for the FTM), this is equal to the sum of the power spectra of the mode coefficients; `spectra.py` measures a relative difference of 3e-16 to 5e-16 between the two calculations for all four extrapolation datasets.
+- Power spectra are averaged over all grid points and all ICs. For the orthonormal modal transforms of the solvers (DST-I of the interior points for the FD solver and the modal solver, DCT-I for the FTM), this is equal to the sum of the power spectra of the mode coefficients; `spectra.py` measures a relative difference of 3e-16 to 5e-16 between the two calculations for all four extrapolation datasets.
 - Plate displacement u and FTM pressure p are compared with each other: both datasets start at rest in that variable (the FTM starts with zero particle velocity, so ∂p/∂t = 0 at t = 0), and both obey the scalar wave equation.
 - The spectra use the 2000-step extrapolation datasets (resolution 24 Hz; a 40-step window gives 1.2 kHz). The 50% and 90% quantiles of steps 0–499 and 1500–1999 are equal for all datasets.
 - The figures show the power in 200 Hz bands (dB) and the cumulative power (linear); a wavenumber–frequency map separates the excited modes from the dispersion relation.
@@ -350,7 +350,7 @@ Frequency below which a fraction of the channel power lies (extrapolation datase
 
 | Dataset | Channel | 50% | 90% | 99% |
 |---|---|---|---|---|
-| FD plate γ=340, plucks | u | 1.51 kHz | 2.71 kHz | 3.79 kHz |
+| FD solver γ=340, plucks | u | 1.51 kHz | 2.71 kHz | 3.79 kHz |
 | | v | 2.30 kHz | 3.48 kHz | 4.44 kHz |
 | Modal solver γ=340, plucks | u | 1.54 kHz | 2.88 kHz | 4.34 kHz |
 | | v | 2.47 kHz | 4.03 kHz | 5.78 kHz |
@@ -360,14 +360,14 @@ Frequency below which a fraction of the channel power lies (extrapolation datase
 | | vx | 3.58 kHz | 4.94 kHz | 5.81 kHz |
 
 - The FTM energy follows f = c|k| / 2π up to |k| ≈ 36π (its highest mode, 6.17 kHz).
-- The FD plate energy follows the finite-difference dispersion relation; its spectrum ends at approximately 6 kHz. 65% of its displacement energy (92% of its velocity energy) is in modes with a frequency error of more than 1%, and 13% (37%) in modes with an error of more than 5%. The accumulated phase lag relative to c|k| is more than π for 0.8% (4.1%) of the energy after 39 steps and for 64% (92%) after 2000 steps.
+- The FD solver energy follows the finite-difference dispersion relation; its spectrum ends at approximately 6 kHz. 65% of its displacement energy (92% of its velocity energy) is in modes with a frequency error of more than 1%, and 13% (37%) in modes with an error of more than 5%. The accumulated phase lag relative to c|k| is more than π for 0.8% (4.1%) of the energy after 39 steps and for 64% (92%) after 2000 steps.
 - The modal solver energy (plucks) follows f = c|k| / 2π up to |k| ≈ 54π (9.1 kHz). In modes with an index above 25, it has 0.5% of the displacement energy and 3.6% of the velocity energy; above |k| = 36π, 0.05% and 0.6%.
-- The training sets of the FD plate and of the modal solver with plucks have the same initial states (relative RMS difference of u: 3e-16); the relative RMS difference of u is 0.17 at step 10, 0.30 at step 20 and 0.48 at step 39.
-- Power at step 1999 relative to step 0 (steps 1500–1999 against 0–499): 1.001 for the FD plate and the modal solver with plucks, 0.939 for the FTM.
+- The training sets of the FD solver and of the modal solver with plucks have the same initial states (relative RMS difference of u: 3e-16); the relative RMS difference of u is 0.17 at step 10, 0.30 at step 20 and 0.48 at step 39.
+- Power at step 1999 relative to step 0 (steps 1500–1999 against 0–499): 1.001 for the FD solver and the modal solver with plucks, 0.939 for the FTM.
 
 ### 4.4 The same plucks in four solvers
 
-`plucks.py` solves the first 10 plucks of the FD plate extrapolation dataset with an exact modal solver (the same method as `solver=modalplate`, but with the continuous pluck projected on the modes), and with the FTM with initial pressure equal to the pluck, at rest, with two mode sets: indices 1–25 (as `wave2d_ftm`) and 0–25 without the static (0, 0) mode.
+`plucks.py` solves the first 10 plucks of the FD solver extrapolation dataset with an exact modal solver (the same method as `solver=modalplate`, but with the continuous pluck projected on the modes), and with the FTM with initial pressure equal to the pluck, at rest, with two mode sets: indices 1–25 (as `wave2d_ftm`) and 0–25 without the static (0, 0) mode.
 
 ![Plucks in four solvers](../plate-vs-wave2d-spectra/fig_plucks.png)
 
@@ -376,10 +376,10 @@ Frequency below which a fraction of the channel power lies (extrapolation datase
 
 | Pair | Step 10 | 20 | 39 | 60 | 100 | 200 | 1999 |
 |---|---|---|---|---|---|---|---|
-| FD plate vs modal solver | 0.97 | 0.92 | 0.78 | 0.64 | 0.50 | 0.25 | 0.08 |
+| FD solver vs modal solver | 0.97 | 0.92 | 0.78 | 0.64 | 0.50 | 0.25 | 0.08 |
 | Modal solver vs FTM, indices 0–25 | 1.00 | 1.00 | 1.00 | 0.57 | −0.82 | 0.32 | 0.08 |
-| FD plate vs FTM, indices 0–25 | 0.97 | 0.93 | 0.78 | 0.52 | −0.41 | 0.03 | 0.19 |
-| FD plate vs FTM, indices 1–25 | 0.91 | 0.87 | 0.73 | 0.51 | −0.28 | 0.10 | 0.18 |
+| FD solver vs FTM, indices 0–25 | 0.97 | 0.93 | 0.78 | 0.52 | −0.41 | 0.03 | 0.19 |
+| FD solver vs FTM, indices 1–25 | 0.91 | 0.87 | 0.73 | 0.51 | −0.28 | 0.10 | 0.18 |
 
 The FD-modal correlation at step 39 (0.78) is less than in the modal solver dataset with plucks (0.89, median over the 30 extrapolation ICs), because `plucks.py` projects the continuous pluck (2.3% different from the pluck on the grid) and `solver=modalplate` starts from the pluck on the grid.
 
@@ -410,11 +410,11 @@ The original code of Parker et al. (DAFX22_FNO, `train_2d_wave.py`) generates th
 
 ## 5. The modal solver with plucks (tasks 145–168)
 
-**Question:** with the same plucks, boundary conditions, grid and training set-up as the FD plate γ=340, does the absence of numerical dispersion change the results?
+**Question:** with the same plucks, boundary conditions, grid and training set-up as the FD solver γ=340, does the absence of numerical dispersion change the results?
 
 **Change:** `solver=modalplate` in place of the finite-difference solver; everything else as tasks 97–120.
 
-**Results** (from the tables of section 3; FD plate → modal solver with plucks):
+**Results** (from the tables of section 3; FD solver → modal solver with plucks):
 
 | Quantity | FGRU | FRNN | REF |
 |---|---|---|---|
@@ -447,7 +447,7 @@ Modes 1–25 per dimension have the same frequencies in both datasets, and the d
 |---|---|
 | FTM 2D wave | boundary conditions, channels, damping |
 | Modal solver γ=340, plucks | initial conditions, band limit |
-| FD plate γ=340 | initial conditions, band limit, numerical dispersion |
+| FD solver γ=340, plucks | initial conditions, band limit, numerical dispersion |
 
 As for the FTM 2D wave dataset, the validation set is the last 103 trajectories, so it contains only random fields.
 
@@ -506,7 +506,7 @@ The ranges are over the two clipping modes; the values at steps 39–1999 are me
 ## 7. Candidate explanations of the difference between the FTM 2D wave dataset and the pluck datasets γ=340
 
 The candidates are the differences between the datasets.
-The first three come from the list of untested explanations in the thesis chapter on the FNO membrane results; the full sweep tests the wave speed alone (the FD plate γ=340 has the wave speed of the FTM).
+The first three come from the list of untested explanations in the thesis chapter on the FNO membrane results; the full sweep tests the wave speed alone (the FD solver γ=340 has the wave speed of the FTM).
 
 | Candidate | Datasets that differ only in this property | Status |
 |---|---|---|
@@ -515,7 +515,7 @@ The first three come from the list of untested explanations in the thesis chapte
 | Boundary conditions (rigid walls against u = 0) | modal solver with FTM initial conditions against the FTM 2D wave dataset, which also differ in the channels and the damping | tested together with the channels and the damping (section 6): the same rate of diverging runs (0 for the full spectrum); a 4–9 times larger median MSE of the full-spectrum FRNN at step 1999 on the modal solver with FTM initial conditions |
 | Damping (FTM: 1/s, an amplitude factor of 0.9992 over the training horizon; pluck datasets γ=340: none) | none | tested only together with the boundary conditions and the channels (section 6) |
 | Channels (FTM: p, vx, vy; pluck datasets γ=340: u, ∂u/∂t) | none | tested only together with the boundary conditions and the damping (section 6) |
-| Numerical dispersion of the finite-difference plate (not in the thesis list) | modal solver with plucks against FD plate | tested: section 5 |
+| Numerical dispersion of the FD solver (not in the thesis list) | modal solver with plucks against FD solver with plucks | tested: section 5 |
 
 ## 8. Caveats
 
@@ -538,7 +538,7 @@ The first three come from the list of untested explanations in the thesis chapte
 
 ### Datasets
 
-12. **FD plate γ=340:** plucks; simply supported edges (u = 0).
+12. **FD solver γ=340, plucks:** plucks; simply supported edges (u = 0).
 13. **FTM 2D wave:** a port of the solver of Parker et al. The trajectory order and the training/validation split are the same as in the original code (section 4.5); the validation set has only random fields. Differences from the original: 40 steps per trajectory (original: 34, from a duration of 0.7 ms at 48 kHz); the normalisation scale from the training split and all 40 steps (original: all 1024 trajectories, validation included, output steps only); a fixed data seed (the original sets no numpy seed). In `create_random_initial`, the `trapezoid(xs, funX)` calls give the grid and the integrand in the opposite order to the numpy signature; this changes the mode amplitudes of the random fields, not the dynamics, and is unchanged.
 14. **Modal solver with plucks:** keeps all the modes that the grid resolves, so it differs from the FTM also in the band limit.
 15. **Copies on two machines.** The datasets were made on the cluster and on the local machine; the copies agree bit for bit or to within rounding (largest relative difference 2.7e-9; for the modal datasets, 7e-13 or less). The evaluations use the datasets that the runs trained on.

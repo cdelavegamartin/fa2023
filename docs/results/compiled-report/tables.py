@@ -32,7 +32,7 @@ DATASETS = {
     ("gamma_1.0-kappa_1.0-damping_freqdependent", "pluck"): "Plate γ=1, κ=1",
     ("gamma_100.0-kappa_0.1-damping_freqdependent", "pluck"): "Plate γ=100, κ=0.1",
     ("gamma_100.0-kappa_1.0-damping_freqdependent", "pluck"): "Plate γ=100, κ=1",
-    ("gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "FD plate γ=340, κ=0",
+    ("gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "FD solver γ=340, plucks",
     ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "Modal solver γ=340, plucks",
     ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "ftm_impulse_random"): "Modal solver γ=340, FTM initial conditions",
     ("wave2d_ftm", "impulse_random"): "FTM 2D wave",
