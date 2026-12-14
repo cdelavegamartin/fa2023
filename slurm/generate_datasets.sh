@@ -1,10 +1,12 @@
 #!/bin/bash
-# Generate the datasets of slurm/fullsweep.sbatch (CPU only, about 8 GB), for each of
-# the 6 configurations of slurm/fullsweep_datasets.txt:
+# Generate the datasets of slurm/fullsweep.sbatch (CPU only), for each line of
+# slurm/fullsweep_datasets.txt (one configuration per line):
 #   - training/validation: 1024 trajectories of 40 steps, data seed 0
 #   - extrapolation (evaluate_extrapolation.py): 30 trajectories of 2000 steps, data
 #     seed 5 (data.extrapolation in conf/config.yaml)
 # Datasets go to $FA2023_OUTPUT/datasets (output/datasets if FA2023_OUTPUT is unset).
+# generate_dataset.py overwrites a dataset that exists: to add a configuration, run
+# generate_dataset.py for that configuration only.
 # Usage, from the repository root: bash slurm/generate_datasets.sh
 
 set -euo pipefail

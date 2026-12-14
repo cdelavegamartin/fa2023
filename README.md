@@ -74,8 +74,8 @@ Each model has its own optimiser and learning-rate schedule, and its own initial
   With the log10 loss, the gradient grows as the loss falls, so under joint clipping the model with the lowest loss shrinks the steps of the others.
 
 ### Full sweep: spectrum and gradient clipping
-`slurm/fullsweep.sbatch` trains 8 datasets x seeds 0–2 x {original, full-spectrum} FourierConv2d x {joint, separate} gradient clipping, as 192 SLURM array tasks, one per line of `slurm/fullsweep_runs.txt`:
-- datasets (labels of the [glossary](docs/results/README.md#glossary)): the 4 stiff membrane (SM) datasets of the paper; "SM γ=340, κ=0, FD, plucks", the FD solver with the wave speed of the 2D wave equation of Parker et al. (no damping; the boundary conditions differ); "AW, FTM, IR mix", the acoustic wave of Parker et al. itself (`solver=wave2d`: FTM solver, 25 modes, 3 channels, half impulses and half random initial conditions) with 40 steps; "SM γ=340, κ=0, modal, plucks", the modal solver (`solver=modalplate`, no numerical dispersion; tasks 145–168); "SM γ=340, κ=0, modal, IR mix", the same with the impulses and random fields of the AW dataset (`train.ic=ftm_impulse_random`; tasks 169–192);
+`slurm/fullsweep.sbatch` trains 10 datasets x seeds 0–2 x {original, full-spectrum} FourierConv2d x {joint, separate} gradient clipping, as 216 SLURM array tasks, one per line of `slurm/fullsweep_runs.txt`:
+- datasets (labels of the [glossary](docs/results/README.md#glossary)): the 4 stiff membrane (SM) datasets of the paper; "SM γ=340, κ=0, FD, plucks", the FD solver with the wave speed of the 2D wave equation of Parker et al. (no damping; the boundary conditions differ); "AW, FTM, IR mix", the acoustic wave of Parker et al. itself (`solver=wave2d`: FTM solver, 25 modes, 3 channels, half impulses and half random initial conditions) with 40 steps; "SM γ=340, κ=0, modal, plucks", the modal solver (`solver=modalplate`, no numerical dispersion; tasks 145–168); "SM γ=340, κ=0, modal, IR mix", the same with the impulses and random fields of the AW dataset (`train.ic=ftm_impulse_random`; tasks 169–192); "SM γ=340, κ=0, modal, impulses" and "SM γ=340, κ=0, modal, random fields", each half of the IR mix alone (`train.ic=ftm_impulse` and `train.ic=ftm_random`; tasks 193–216, full-spectrum FourierConv2d only, evaluated on the extrapolation set of the IR mix);
 - joint clipping trains FGRU, FRNN and REF in one task; separate clipping trains one model per task, and the three tasks share the run directory;
 - runs go to `$FA2023_OUTPUT/fullspectrumsweep/<data.name>/ic_<ic>/full_spectrum_<bool>-clip_jointly_<bool>/seed_<n>`.
 
@@ -86,13 +86,21 @@ Results, analysis of the datasets and caveats: [`docs/results/README.md`](docs/r
 From the repository root, after `uv sync --extra cu126`:
 ```bash
 export FA2023_OUTPUT=/path/to/scratch/fa2023              # also seen by the SLURM jobs
-bash slurm/generate_datasets.sh                           # 16 datasets, ~10 GB, CPU, ~15 min
-sbatch slurm/fullsweep.sbatch                             # all 192 tasks
+bash slurm/generate_datasets.sh                           # 20 datasets, ~13 GB, CPU, ~20 min
+sbatch slurm/fullsweep.sbatch                             # all 216 tasks
 sbatch -a 1-4 slurm/fullsweep.sbatch train.epochs=1       # quick check of the first run
 uv run python validate_2d_plate.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python evaluate_extrapolation.py $FA2023_OUTPUT/fullspectrumsweep
 ```
-Arguments after the script name go to `train_2d_plate.py`; `-a 1-192%40` limits the number of simultaneous tasks.
+Arguments after the script name go to `train_2d_plate.py`; `-a 1-216%40` limits the number of simultaneous tasks.
+
+`generate_dataset.py` overwrites a dataset that exists.
+If the datasets of tasks 1–192 exist, generate only the training sets of tasks 193–216 (their extrapolation set is the one of the IR mix), then submit only these tasks:
+```bash
+uv run python generate_dataset.py -m solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=ftm_impulse "hydra.sweep.dir=${FA2023_OUTPUT:-output}/generate_dataset"
+uv run python generate_dataset.py -m solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=ftm_random "hydra.sweep.dir=${FA2023_OUTPUT:-output}/generate_dataset"
+sbatch -a 193-216 slurm/fullsweep.sbatch
+```
 The result tables report the first two channels (displacement and velocity; pressure and x-velocity for the AW dataset).
 
 ### Run the tests
