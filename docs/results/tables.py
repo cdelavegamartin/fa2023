@@ -2,7 +2,8 @@
 
 Reads, under the sweep directory (e.g. $FA2023_OUTPUT/fullspectrumsweep):
   - crossval_total.feather: validation MSE (validate_2d_plate.py on the whole sweep), on
-    the validation set of the run's own initial conditions;
+    the validation set of the run's own initial conditions (validate_2d_plate.py evaluates
+    no other);
   - every divergence.feather: rate of diverging runs (evaluate_extrapolation.py, on the
     whole sweep or on subdirectories; duplicate runs are counted once);
   - long_term_mse.feather: per-step extrapolation MSE of every run, model and IC, and of
@@ -113,7 +114,6 @@ def main(sweep):
     keys = ["label", "model", "full_spectrum", "clip_jointly"]
 
     cv = pd.read_feather(sweep / "crossval_total.feather")
-    cv = cv[cv["ic_eval"] == cv["ic_train"]].reset_index(drop=True)  # own validation set only
     cv["label"] = label(cv)
     cv = cv.dropna(subset=["label"])
     for channel, title, paper in [("mse_u", "VALIDATION, DISPLACEMENT", PAPER_VALIDATION),

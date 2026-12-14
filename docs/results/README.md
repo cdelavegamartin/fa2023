@@ -45,7 +45,7 @@ The AW dataset is "AW, FTM, IR mix".
 
 ### Metrics
 
-- **Validation MSE:** the MSE over steps 1–39 on the validation set of the run's own dataset; the tables give the mean (std) over the 3 seeds. `validate_2d_plate.py` also evaluates the SM, modal, IR mix dataset runs on the validation sets of SM, modal, plucks (the two datasets have the same dataset name); the tables do not use these evaluations.
+- **Validation MSE:** the MSE over steps 1–39 on the validation set of the run's own dataset; the tables give the mean (std) over the 3 seeds.
 - **Rate of diverging runs:** the fraction of (IC, channel) pairs of the 30 extrapolation ICs whose MSE becomes infinite within 2000 steps, as in the paper; the tables give the mean [min, max] over the 3 seeds. A prediction that stays finite does not count as diverging, whatever its error.
 - **MSE at a step:** for each run, the displacement MSE at that time step, median over the 30 extrapolation ICs (an IC whose MSE is infinite or NaN counts as infinite). The tables give the median [min, max] of this value over the 3 seeds, at steps 39 (the last step of the training horizon), 100, 1000 and 1999 (the last step of the extrapolation). Time step t is the t-th predicted step; step 0 is the input.
 - **Zero prediction:** the MSE of a prediction of 0 at the same step, which is the mean square of the normalised target (median over the ICs and runs of the dataset).
