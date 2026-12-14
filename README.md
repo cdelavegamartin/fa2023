@@ -29,16 +29,16 @@ The paper generated one dataset per seed; `'data.seed=${train.random_seed}'` res
 ```uv run python generate_dataset.py -m +experiment=pdeparamsweep solver/damping=freqdependent train.num_variations=30 train.num_steps_train=2000 data.seed=5 hydra.sweep.dir=output/generate_dataset```
 Runs without `data.extrapolation` in their saved configuration simulate the extrapolation data instead.
 
-`solver=modalplate` solves the same plate (grid, damping, simply supported edges, initial conditions) exactly in its sine modes, without the numerical dispersion of the finite-difference stencil; its datasets go to `datasets/modalplate_gamma_<gamma>-kappa_<kappa>-damping_<damping>/`.
-For example, the plate with the parameters of the 2D wave equation, plucks, training and extrapolation sets:
+`solver=modalplate` (the modal solver) solves the same stiff membrane (grid, damping, simply supported edges, initial conditions) exactly in its sine modes, without the numerical dispersion of the finite-difference stencil; its datasets go to `datasets/modalplate_gamma_<gamma>-kappa_<kappa>-damping_<damping>/`.
+For example, the stiff membrane with the wave speed of the 2D wave equation (gamma = 340, kappa = 0), plucks, training and extrapolation sets:
 ```bash
 uv run python generate_dataset.py -m solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck hydra.sweep.dir=output/generate_dataset
 uv run python generate_dataset.py -m solver=modalplate solver/damping=nodamping solver.gamma=340.0 solver.kappa=0.0 train.ic=pluck train.num_variations=30 train.num_steps_train=2000 data.seed=5 hydra.sweep.dir=output/generate_dataset
 ```
 
-The plate solvers also take the initial conditions of the FTM 2D wave dataset: `train.ic=ftm_impulse`, `ftm_random` or `ftm_impulse_random` (first half impulses, second half random fields).
+The stiff membrane solvers also take the initial conditions of the acoustic wave dataset (`solver=wave2d`, FTM solver): `train.ic=ftm_impulse`, `ftm_random` or `ftm_impulse_random` (first half impulses, second half random fields).
 They use the same random draws as `solver=wave2d` with `train.ic=impulse`, `random` or `impulse_random` and the same `data.seed`, and the same mode amplitudes for modes 1–25 per dimension, but in sine modes, so u = 0 at the edges (an impulse stays an impulse at the same position).
-With `solver=modalplate`, gamma = 340 and kappa = 0, the modes also have the frequencies of the FTM, and the data stays band-limited to these modes; the dataset then differs from the FTM 2D wave dataset only in the boundary conditions, the channels and the FTM's small damping.
+With `solver=modalplate`, gamma = 340 and kappa = 0, the modes also have the frequencies of the FTM, and the data stays band-limited to these modes; the dataset then differs from the acoustic wave dataset only in the boundary conditions, the channels and the small damping of the acoustic wave.
 For example, replace `train.ic=pluck` with `train.ic=ftm_impulse_random` in the two commands above.
 
 Training standardises the data as `(data - data.mean) / data.std` per channel.
@@ -75,12 +75,11 @@ Each model has its own optimiser and learning-rate schedule, and its own initial
 
 ### Full sweep: spectrum and gradient clipping
 `slurm/fullsweep.sbatch` trains 8 datasets x seeds 0–2 x {original, full-spectrum} FourierConv2d x {joint, separate} gradient clipping, as 192 SLURM array tasks, one per line of `slurm/fullsweep_runs.txt`:
-- datasets: the 4 (gamma, kappa) of the paper; the plate solver with the parameters of the 2D wave equation of Parker et al. (gamma = 340, kappa = 0, no damping, plucks; the boundary conditions differ); the 2D wave equation of Parker et al. itself (`solver=wave2d`: FTM, 25 modes, 3 channels, half impulses and half random initial conditions) with 40 steps; the plate as 2D wave solved exactly in its modes (`solver=modalplate`, no numerical dispersion; tasks 145–168); the same with the impulses and random fields of the FTM 2D wave dataset (`train.ic=ftm_impulse_random`; tasks 169–192);
+- datasets (labels of the [glossary](docs/results/README.md#glossary)): the 4 stiff membrane (SM) datasets of the paper; "SM γ=340, κ=0, FD, plucks", the FD solver with the wave speed of the 2D wave equation of Parker et al. (no damping; the boundary conditions differ); "AW, FTM, IR mix", the acoustic wave of Parker et al. itself (`solver=wave2d`: FTM solver, 25 modes, 3 channels, half impulses and half random initial conditions) with 40 steps; "SM γ=340, κ=0, modal, plucks", the modal solver (`solver=modalplate`, no numerical dispersion; tasks 145–168); "SM γ=340, κ=0, modal, IR mix", the same with the impulses and random fields of the AW dataset (`train.ic=ftm_impulse_random`; tasks 169–192);
 - joint clipping trains FGRU, FRNN and REF in one task; separate clipping trains one model per task, and the three tasks share the run directory;
 - runs go to `$FA2023_OUTPUT/fullspectrumsweep/<data.name>/ic_<ic>/full_spectrum_<bool>-clip_jointly_<bool>/seed_<n>`.
 
-Results and caveats: [`docs/results/full-spectrum-sweep/README.md`](docs/results/full-spectrum-sweep/README.md).
-Comparison of the plate gamma=340 and FTM datasets: [`docs/results/plate-vs-wave2d-spectra/README.md`](docs/results/plate-vs-wave2d-spectra/README.md).
+Results, analysis of the datasets and caveats: [`docs/results/README.md`](docs/results/README.md).
 
 `slurm/make_run_list.py` writes the run list and `slurm/fullsweep_datasets.txt`; it checks that every line fixes every swept setting of `conf/experiment/fullspectrumsweep.yaml`.
 
@@ -94,7 +93,7 @@ uv run python validate_2d_plate.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python evaluate_extrapolation.py $FA2023_OUTPUT/fullspectrumsweep
 ```
 Arguments after the script name go to `train_2d_plate.py`; `-a 1-192%40` limits the number of simultaneous tasks.
-The result tables report the first two channels (displacement and velocity; pressure and x-velocity for the FTM dataset).
+The result tables report the first two channels (displacement and velocity; pressure and x-velocity for the AW dataset).
 
 ### Run the tests
 ```uv run pytest```

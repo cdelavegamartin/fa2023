@@ -1,16 +1,16 @@
-"""Plucks in four solvers, matched to the plate gamma=340 extrapolation dataset (plucks,
+"""Plucks in four solvers, matched to the SM gamma=340, FD extrapolation dataset (plucks,
 data seed 5): same centres and widths, initial field = raised cosine, at rest.
 
-  - FD plate:       the dataset (finite-difference plate, gamma=340, kappa=0, u = 0 at the walls)
-  - modal plate:    the same PDE, boundary conditions, grid and pluck, solved exactly in the
-                    sine modes of the plate (no numerical dispersion)
-  - FTM modes 1-25: WaveSolver2D (the wave2d_ftm solver, rigid walls), initial pressure = pluck
-  - FTM modes 0-25: the same, plus the modes with one index 0 (no static (0, 0) mode)
+  - SM, FD:              the dataset (stiff membrane, FD solver, gamma=340, kappa=0, u = 0 at the walls)
+  - SM, modal:           the same PDE, boundary conditions, grid and pluck, solved exactly in the
+                         sine modes (modal solver, no numerical dispersion)
+  - AW, FTM, modes 1-25: WaveSolver2D (the FTM solver of wave2d_ftm, rigid walls), initial pressure = pluck
+  - AW, FTM, modes 0-25: the same, plus the modes with one index 0 (no static (0, 0) mode)
 
 Writes fig_plucks.png next to this file and prints the numbers of the report.
 
 Usage, from the repository root:
-    uv run --extra cpu python docs/results/plate-vs-wave2d-spectra/plucks.py $FA2023_OUTPUT/datasets [num_ics]
+    uv run --extra cpu python docs/results/plucks.py $FA2023_OUTPUT/datasets [num_ics]
 """
 
 import sys
@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from scipy.fft import rfft, rfftfreq  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repository root
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
 from platefno.solver.wave_solver_2d import WaveSolver2D  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -136,10 +136,10 @@ def quantiles(p, qs=(0.5, 0.9, 0.99)):
 
 # Pairs to compare: (label, field a, field b, region of the grid)
 PAIRS = [
-    ("FD plate vs modal plate (numerical dispersion)", "FD plate", "modal plate", (slice(1, -1), slice(1, -1))),
-    ("modal plate vs FTM modes 0-25 (boundary conditions)", "modal plate", "FTM modes 0-25", INNER),
-    ("FD plate vs FTM modes 0-25 (both)", "FD plate", "FTM modes 0-25", INNER),
-    ("FD plate vs FTM modes 1-25 (both, wave2d_ftm modes)", "FD plate", "FTM modes 1-25", INNER),
+    ("SM, FD vs SM, modal (numerical dispersion)", "SM, FD", "SM, modal", (slice(1, -1), slice(1, -1))),
+    ("SM, modal vs AW, FTM, modes 0-25 (boundary conditions)", "SM, modal", "AW, FTM, modes 0-25", INNER),
+    ("SM, FD vs AW, FTM, modes 0-25 (both)", "SM, FD", "AW, FTM, modes 0-25", INNER),
+    ("SM, FD vs AW, FTM, modes 1-25 (both, wave2d_ftm modes)", "SM, FD", "AW, FTM, modes 1-25", INNER),
 ]
 
 
@@ -149,7 +149,7 @@ def main(datasets, num_ics):
         mmap_mode="r",
     )
     modal = ModalPlate()
-    ftm = {name: ftm_solver(name == "FTM modes 0-25") for name in ("FTM modes 1-25", "FTM modes 0-25")}
+    ftm = {name: ftm_solver(name == "AW, FTM, modes 0-25") for name in ("AW, FTM, modes 1-25", "AW, FTM, modes 0-25")}
     x, y = np.meshgrid(np.linspace(0, LX, NX), np.linspace(0, LY, NY), indexing="ij")
     correlations = {label: [] for label, *_ in PAIRS}
     ic_errors = {name: [] for name in ftm}
@@ -158,14 +158,14 @@ def main(datasets, num_ics):
     example = {}
     for i, (ctr, wid) in enumerate(pluck_parameters(num_ics)):
         rc = raised_cosine(x, y, ctr, wid)
-        fields = {"FD plate": np.asarray(plate[i, :, :, :, 0], dtype=np.float64)}
-        assert corr(fields["FD plate"][0], rc) > 0.99, "IC does not match the dataset"
-        fields["modal plate"] = modal.solve(ctr, wid)
+        fields = {"SM, FD": np.asarray(plate[i, :, :, :, 0], dtype=np.float64)}
+        assert corr(fields["SM, FD"][0], rc) > 0.99, "IC does not match the dataset"
+        fields["SM, modal"] = modal.solve(ctr, wid)
         inner_rc = rc[1:-1, 1:-1]
-        modal_ic_error.append(np.linalg.norm(fields["modal plate"][0][1:-1, 1:-1] - inner_rc) / np.linalg.norm(inner_rc))
+        modal_ic_error.append(np.linalg.norm(fields["SM, modal"][0][1:-1, 1:-1] - inner_rc) / np.linalg.norm(inner_rc))
         for name, ws in ftm.items():
             p = ftm_pluck(ws, ctr, wid)
-            target = representable(rc, name == "FTM modes 0-25")
+            target = representable(rc, name == "AW, FTM, modes 0-25")
             scale = (p[0] * target).sum() / (target**2).sum()
             ic_errors[name].append([np.linalg.norm(p[0] / scale - target) / np.linalg.norm(target),
                                     np.linalg.norm(target - rc) / np.linalg.norm(rc)])
@@ -174,12 +174,12 @@ def main(datasets, num_ics):
             correlations[label].append([corr(fields[a][k], fields[b][k], region) for k in STEPS])
         for name, f in fields.items():
             spectra[name] = spectra.get(name, 0) + psd(f)
-        spectra["FD plate, v"] = spectra.get("FD plate, v", 0) + psd(np.asarray(plate[i, :, :, :, 1], dtype=np.float64))
+        spectra["SM, FD, v"] = spectra.get("SM, FD, v", 0) + psd(np.asarray(plate[i, :, :, :, 1], dtype=np.float64))
         if i == 0:
             example = {name: f[[0, 39, 100, 200]] for name, f in fields.items()}
 
     print(f"Initial fields ({num_ics} ICs, median relative error):")
-    print(f"  modal plate vs the pluck on the grid: {np.median(modal_ic_error):.4f}")
+    print(f"  SM, modal vs the pluck on the grid: {np.median(modal_ic_error):.4f}")
     for name, e in ic_errors.items():
         e = np.array(e)
         print(f"  {name}: vs the representable part {np.median(e[:, 0]):.3f}; part of the pluck outside the modes {np.median(e[:, 1]):.3f}")
@@ -194,7 +194,7 @@ def main(datasets, num_ics):
 
 
 def figure(example, correlations, spectra):
-    names = ["FD plate", "modal plate", "FTM modes 1-25", "FTM modes 0-25"]
+    names = ["SM, FD", "SM, modal", "AW, FTM, modes 1-25", "AW, FTM, modes 0-25"]
     steps = (0, 39, 100, 200)
     fig = plt.figure(figsize=(16, 11))
     grid = fig.add_gridspec(4, 6)
@@ -221,8 +221,8 @@ def figure(example, correlations, spectra):
     ax = fig.add_subplot(grid[2:, 4:])
     f = rfftfreq(T, 1 / FS) / 1000
     for name, p in spectra.items():
-        ax.plot(f, np.cumsum(p) / p.sum(), ls=":" if name == "FD plate, v" else "-",
-                label=name + (" (velocity)" if name == "FD plate, v" else ""))
+        ax.plot(f, np.cumsum(p) / p.sum(), ls=":" if name == "SM, FD, v" else "-",
+                label=name + (" (velocity)" if name == "SM, FD, v" else ""))
     ax.set(xlim=(0, 7), xlabel="frequency (kHz)", ylabel="cumulative power",
            title="Temporal spectra of the plucks (displacement / pressure)")
     ax.legend(fontsize=7)

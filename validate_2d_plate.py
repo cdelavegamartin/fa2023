@@ -57,7 +57,9 @@ def evaluate_run(dir_name):
         ),
         dir_name,
     )
-    calculate_mse_crossval(dir_name)
+    # Only the run's own initial condition: runs of other initial conditions can share
+    # the dataset name, and their validation sets are a different experiment.
+    calculate_mse_crossval(dir_name, ic_eval=[cfg.train.ic])
 
     return
 

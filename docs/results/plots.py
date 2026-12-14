@@ -7,7 +7,7 @@ the grey band the training horizon (steps 1-39). Steps 1-120 (3x the horizon).
 Writes fig_long_term_<dataset>.png next to this file.
 
 Usage, from the repository root:
-    uv run python docs/results/compiled-report/plots.py $FA2023_OUTPUT/fullspectrumsweep [u|v]
+    uv run python docs/results/plots.py $FA2023_OUTPUT/fullspectrumsweep [u|v]
 """
 
 import sys

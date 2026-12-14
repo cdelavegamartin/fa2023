@@ -1,4 +1,5 @@
 import pandas as pd
+import torch
 from omegaconf import OmegaConf
 
 from platefno.util.eval import (
@@ -8,6 +9,7 @@ from platefno.util.eval import (
     validation_seeds,
     with_variant_columns,
 )
+import validate_2d_plate
 from validate_2d_plate import create_latex_table_val_results_single_ic
 
 
@@ -123,3 +125,19 @@ def test_run_settings_without_plate_parameters():
     assert settings["gamma"] is None and settings["damping"] is None
     assert format_parameter(settings["gamma"]) == "-"
     assert format_parameter(100.0) == "100.0"
+
+
+def test_evaluate_run_validates_only_on_the_own_initial_condition(monkeypatch):
+    calls = []
+    cfg = config(train={"ic": "ftm_impulse_random"})
+    monkeypatch.setattr(validate_2d_plate, "load_models_from_dir", lambda d: (None, None, None))
+    monkeypatch.setattr(validate_2d_plate, "get_config", lambda d: cfg)
+    monkeypatch.setattr(validate_2d_plate, "get_device", lambda c: "cpu")
+    monkeypatch.setattr(validate_2d_plate, "load_data", lambda d: (torch.zeros(1), torch.zeros(1)))
+    monkeypatch.setattr(validate_2d_plate, "calculate_mse_per_timestep", lambda *a: (None, None, None))
+    monkeypatch.setattr(validate_2d_plate, "plot_mse_per_timestep", lambda *a: None)
+    monkeypatch.setattr(
+        validate_2d_plate, "calculate_mse_crossval", lambda d, **kw: calls.append(kw)
+    )
+    validate_2d_plate.evaluate_run("run")
+    assert calls == [{"ic_eval": ["ftm_impulse_random"]}]
