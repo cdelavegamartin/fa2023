@@ -95,18 +95,20 @@ def load_data(dir_name):
     return validation_input, validation_output
 
 
-def load_extrapolation_data(dir_name, steps, num_variations, base_dir="."):
+def load_extrapolation_data(dir_name, steps, num_variations, base_dir=".", path=None):
     """Raw extrapolation input (n, 1, x, y, c) and target (n, steps - 1, x, y, c) of
     a run, scaled by the run's normalisation, as numpy arrays.
 
-    Reads the first num_variations trajectories and steps time steps of
+    Reads the first num_variations trajectories and steps time steps of path, if
+    given (e.g. the extrapolation set of another IC), otherwise of
     data.extrapolation.path (relative to base_dir); returns None for runs saved
     before that setting existed, which simulate their data instead.
     """
-    extrapolation = (get_config(dir_name).get("data") or {}).get("extrapolation")
-    if extrapolation is None:
-        return None
-    path = os.path.join(base_dir, extrapolation.path)
+    if path is None:
+        extrapolation = (get_config(dir_name).get("data") or {}).get("extrapolation")
+        if extrapolation is None:
+            return None
+        path = os.path.join(base_dir, extrapolation.path)
     data = np.load(path, mmap_mode="r")
     if steps > data.shape[1] or num_variations > data.shape[0]:
         raise ValueError(
