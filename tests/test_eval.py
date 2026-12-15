@@ -176,3 +176,5 @@ def test_load_extrapolation_data_from_another_path(tmp_path):
     assert np.all(target[..., 0] == 10.0) and np.all(target[..., 1] == 100.0)
     _, target = load_extrapolation_data(str(run), 3, 2, path=str(other))
     assert np.all(target[..., 0] == 20.0) and np.all(target[..., 1] == 200.0)
+    _, target = load_extrapolation_data(str(run), 3, 2, path=str(other), scale=0.5)
+    assert np.all(target[..., 0] == 10.0) and np.all(target[..., 1] == 100.0)

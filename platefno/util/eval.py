@@ -95,7 +95,7 @@ def load_data(dir_name):
     return validation_input, validation_output
 
 
-def load_extrapolation_data(dir_name, steps, num_variations, base_dir=".", path=None):
+def load_extrapolation_data(dir_name, steps, num_variations, base_dir=".", path=None, scale=1.0):
     """Raw extrapolation input (n, 1, x, y, c) and target (n, steps - 1, x, y, c) of
     a run, scaled by the run's normalisation, as numpy arrays.
 
@@ -103,6 +103,7 @@ def load_extrapolation_data(dir_name, steps, num_variations, base_dir=".", path=
     given (e.g. the extrapolation set of another IC), otherwise of
     data.extrapolation.path (relative to base_dir); returns None for runs saved
     before that setting existed, which simulate their data instead.
+    scale multiplies the raw data (all channels) before the normalisation.
     """
     if path is None:
         extrapolation = (get_config(dir_name).get("data") or {}).get("extrapolation")
@@ -115,7 +116,7 @@ def load_extrapolation_data(dir_name, steps, num_variations, base_dir=".", path=
             f"{path} has {data.shape[0]} trajectories of {data.shape[1]} steps; "
             f"{num_variations} of {steps} were requested"
         )
-    data = np.array(data[:num_variations, :steps]) * get_norms(dir_name).numpy()
+    data = np.array(data[:num_variations, :steps]) * scale * get_norms(dir_name).numpy()
     return data[:, :1].astype(np.float32), data[:, 1:].astype(np.float32)
 
 
@@ -248,9 +249,14 @@ def extrapolation_ic(cfg):
     path = OmegaConf.select(cfg, "data.extrapolation.path")
     if path is None:
         return cfg.train.ic
+    return dataset_ic(path)
+
+
+def dataset_ic(path):
+    """IC of a dataset file: the ic_... part of its name, e.g. ic_pluck-n_30-steps_2000-seed_5.npy."""
     match = re.fullmatch(r"ic_(.+)-n_\d+-steps_\d+-seed_\d+\.npy", os.path.basename(path))
     if match is None:
-        raise ValueError(f"no IC in the extrapolation file name {path}")
+        raise ValueError(f"no IC in the dataset file name {path}")
     return match.group(1)
 
 
