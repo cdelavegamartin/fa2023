@@ -9,6 +9,9 @@ Reads, under the sweep directory (e.g. $FA2023_OUTPUT/fullspectrumsweep):
   - long_term_mse.feather: per-step extrapolation MSE of every run, model and IC, and of
     a zero prediction (long_term_mse.py in this directory, on the whole sweep).
 
+A variant that was not run (the original spectrum of the datasets with impulses only or
+random fields only) shows "–".
+
 Formats: mean (std) with the std rounded to one significant figure (two if its leading
 digit is 1) and the mean rounded to the same decimal place; mean [min, max] with two
 decimals for the rate of diverging runs (its resolution is 1/60); median [min, max] with
@@ -36,6 +39,9 @@ DATASETS = {
     ("gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "SM γ=340, κ=0, FD, plucks",
     ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "pluck"): "SM γ=340, κ=0, modal, plucks",
     ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "ftm_impulse_random"): "SM γ=340, κ=0, modal, IR mix",
+    # Full spectrum only (tasks 193-216); evaluated on the extrapolation set of the IR mix
+    ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "ftm_impulse"): "SM γ=340, κ=0, modal, impulses",
+    ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping", "ftm_random"): "SM γ=340, κ=0, modal, random fields",
     ("wave2d_ftm", "impulse_random"): "AW, FTM, IR mix",
 }
 # Values of the paper's tables (validation MSE of the displacement, mean (std); rate of

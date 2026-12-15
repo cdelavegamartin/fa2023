@@ -1,6 +1,7 @@
 """Extrapolation MSE by type of initial condition, for the datasets with impulse and
 random-field ICs (IR mix): the acoustic wave (AW) of the FTM solver and the stiff membrane
-(SM) γ=340, κ=0 of the modal solver
+(SM) γ=340, κ=0 of the modal solver, trained on the IR mix, on impulses only or on random
+fields only (all three evaluated on the extrapolation set of the IR mix)
 (from the validation/extrapolation_mse.npz files of long_term_mse.py).
 
 In both datasets, extrapolation ICs 0-14 are impulses and 15-29 random fields. Prints,
@@ -33,6 +34,11 @@ DATASETS = {
     "wave2d": ("wave2d_ftm/ic_impulse_random", "AW, FTM, IR mix", "pressure"),
     "modal_ftm": ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping/ic_ftm_impulse_random",
                   "SM γ=340, κ=0, modal, IR mix", "displacement"),
+    # Trained on one IC type only, evaluated on the extrapolation set of the IR mix
+    "modal_ftm_impulse": ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping/ic_ftm_impulse",
+                          "SM γ=340, κ=0, modal, impulses", "displacement"),
+    "modal_ftm_random": ("modalplate_gamma_340.0-kappa_0.0-damping_nodamping/ic_ftm_random",
+                         "SM γ=340, κ=0, modal, random fields", "displacement"),
 }
 
 
