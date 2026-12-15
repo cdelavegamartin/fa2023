@@ -641,7 +641,7 @@ All these runs use the extrapolation set of SM, modal, IR mix (`data.extrapolati
 | Random fields | FGRU | random fields | 0.0038 / 0.0019 | 0.012 / 0.0052 | 0.025 / 0.020 | 2.8 / 2.4 |
 | Random fields | REF | random fields | 0.0060 / 0.0055 | 0.0089 / 0.0083 | 0.013 / 0.013 | 0.23 / 0.21 |
 
-For comparison, the full-spectrum FRNN on the AW dataset (same computation): 0.0013 at step 60 and 0.12–0.13 at step 1999 on the random-field ICs; 0.0017–0.0018 and 0.13 on the impulse ICs.
+For comparison, the full-spectrum FRNN on the AW dataset (same computation, in the output of `ic_split.py`): 0.0013 at step 60 and 0.12–0.13 at step 1999 on the random-field ICs; 0.0017–0.0018 and 0.13 on the impulse ICs.
 
 | Training set | Figure |
 |---|---|
@@ -654,6 +654,11 @@ For comparison, the full-spectrum FRNN on the AW dataset (same computation): 0.0
 4. **Output amplitude** (FRNN, joint clipping, seed 0; IC 0, an impulse, and IC 15, a random field; RMS of the predicted displacement divided by the RMS of the target, at steps 39 / 100 / 500 / 1999): trained on impulses only, 1.0 / 0.68 / 0.13 / 0.050 on the impulse and 0.38 / 0.22 / 0.13 / 0.17 on the random field; trained on random fields only, 1.0 / 1.0 / 1.0 / 1.0 on the random field and 0.63 / 0.52 / 0.42 / 0.41 on the impulse; trained on the IR mix, 1.0 / 0.95 / 0.94 / 1.1 and 1.0 / 1.0 / 0.95 / 0.93. The flat MSE at the target power after about step 100 in the figure of the impulses-only runs agrees with an output that decays to almost zero, not with a divergence. This check uses one run and two ICs.
 5. **Other IC type:** on the IC type that they did not see in training, all models have a median relative MSE of 0.46–0.82 at step 39 (step 10: 0.011–0.62), except FGRU trained on impulses with separate clipping (0.18 [0.15, 0.31] at step 39).
 6. **Absolute MSE:** the zero prediction in the tables of section 3 is 1.0 for the IR mix, 0.6 for impulses only and 3.5 for random fields only, on the same 30 ICs. Each run normalises the data with the statistics of its own training set, and the random fields have about half the RMS of the impulses (section 7, properties). The absolute MSE of these runs therefore does not compare across training sets; the relative MSE does.
+7. **FGRU and REF** (relative MSE on the IC type of the training set, medians over the seeds, joint / separate clipping; [min, max] over the seeds of both clipping modes):
+   - REF trained on random fields only: 0.0089 / 0.0083 at step 60, 0.10 / 0.090 at step 1000 and 0.23 / 0.21 at step 1999 [0.19, 0.28]. With the IR mix, REF has 1.5–2.1 at step 1999 on the random-field ICs; on the AW dataset, 3.1–5.1. Of the full-spectrum REF runs of section 7, the AW dataset and SM, modal, IR mix, only the random-fields-only runs have a relative MSE at step 1999 less than 1.
+   - FGRU trained on random fields only: 0.012 / 0.0052 at step 60 and 0.025 / 0.020 at step 100, then 2.8 / 1.0 at step 1000 and 2.8 / 2.4 at step 1999 [0.44, 3.8]. With the IR mix, FGRU has 2.0–2.5 at step 1999 on the random-field ICs; on the AW dataset, 2.9–8.8.
+   - Trained on impulses only: FGRU 0.20 / 0.063 and REF 0.23 / 0.24 at step 60; at step 1999, FGRU 1.5 / 3.7 and REF 1.1 / 1.0.
+   - On the IC type that they did not see in training, see observation 5. REF trained on random fields only has 0.48–0.59 on the impulse ICs at all steps of the table, from step 10.
 
 **Outcome for the conditional statements:**
 
