@@ -1,4 +1,5 @@
 import os
+import re
 import torch
 import numpy as np
 import pathlib
@@ -233,6 +234,22 @@ def run_settings(cfg):
         "full_spectrum": bool(cfg.nnarch.get("full_spectrum", False)),
         "clip_jointly": bool(cfg.train.get("clip_jointly", True)),
     }
+
+
+def extrapolation_ic(cfg):
+    """IC of the run's extrapolation set: the ic_... part of the file name of
+    data.extrapolation.path, or train.ic for runs saved before that setting existed.
+
+    Runs MAY use an extrapolation set with an IC other than their training IC, e.g.
+    the impulse/random mix for runs trained on impulses only.
+    """
+    path = OmegaConf.select(cfg, "data.extrapolation.path")
+    if path is None:
+        return cfg.train.ic
+    match = re.fullmatch(r"ic_(.+)-n_\d+-steps_\d+-seed_\d+\.npy", os.path.basename(path))
+    if match is None:
+        raise ValueError(f"no IC in the extrapolation file name {path}")
+    return match.group(1)
 
 
 def default_dataset_name(solver):

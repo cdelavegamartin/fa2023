@@ -30,6 +30,7 @@ from evaluate_extrapolation import extrapolation_data  # noqa: E402
 from platefno.util.conf import get_config  # noqa: E402
 from platefno.util.eval import (  # noqa: E402
     calculate_mse_per_timestep,
+    extrapolation_ic,
     get_device,
     get_run_dirs,
     load_models_from_dir,
@@ -43,7 +44,8 @@ CHANNELS = ("u", "v")
 
 
 def ic_type(ic, index, num):
-    """Type of extrapolation IC number index: the second half of *impulse_random are random fields."""
+    """Type of IC number index of an extrapolation set of IC ic: the second half of
+    *impulse_random are random fields."""
     if ic.endswith("impulse_random"):
         return "impulse" if index < num // 2 else "random"
     return ic
@@ -77,7 +79,10 @@ def run_rows(run_dir):
             "mse": values.ravel().astype(np.float64),
         }))
     df = pd.concat(frames, ignore_index=True)
-    df["ic_type"] = [ic_type(settings["ic_train"], i, NUM_ICS) for i in df["ic"]]
+    # From the extrapolation set, not the training IC: runs trained on impulses only or
+    # random fields only are evaluated on the impulse/random mix
+    ic_extrapolation = extrapolation_ic(cfg)
+    df["ic_type"] = [ic_type(ic_extrapolation, i, NUM_ICS) for i in df["ic"]]
     for key in ("dataset", "ic_train", "full_spectrum", "clip_jointly"):
         df[key] = settings[key]
     df["seed"] = settings["seed_train"]

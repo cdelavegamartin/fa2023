@@ -3,6 +3,7 @@ import torch
 from omegaconf import OmegaConf
 
 from platefno.util.eval import (
+    extrapolation_ic,
     format_parameter,
     label_variants,
     run_settings,
@@ -141,3 +142,18 @@ def test_evaluate_run_validates_only_on_the_own_initial_condition(monkeypatch):
     )
     validate_2d_plate.evaluate_run("run")
     assert calls == [{"ic_eval": ["ftm_impulse_random"]}]
+
+
+def test_extrapolation_ic_from_the_extrapolation_path():
+    cfg = config(train={"ic": "ftm_impulse"})
+    cfg.data = {"extrapolation": {"path": "out/datasets/x/ic_ftm_impulse_random-n_30-steps_2000-seed_5.npy"}}
+    assert extrapolation_ic(cfg) == "ftm_impulse_random"
+
+
+def test_extrapolation_ic_of_earlier_runs_is_the_training_ic():
+    # Runs saved before data.extrapolation existed
+    assert extrapolation_ic(config()) == "pluck"
+    # Runs with the default path, which interpolates train.ic
+    cfg = config(train={"ic": "ftm_impulse_random"})
+    cfg.data = {"extrapolation": {"path": "d/ic_${train.ic}-n_30-steps_2000-seed_5.npy"}}
+    assert extrapolation_ic(cfg) == "ftm_impulse_random"
