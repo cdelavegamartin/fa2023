@@ -32,7 +32,7 @@ The AW dataset is "AW, FTM, IR mix".
 - **Models:** FGRU, FRNN and REF, as in the paper. FGRU and FRNN use `FourierConv2d`; REF uses `SpectralConv2d`.
 - **Spectrum:** "original" is the `FourierConv2d` of the paper, which keeps only the kx >= 0 half of the 2D spectrum; "full" (`nnarch.full_spectrum=true`) also keeps the kx < 0 half. The option does not change REF.
 - **Clipping:** "joint" clips the concatenated gradients of the three models together, as in the paper; "separate" (`train.clip_jointly=false`) clips the gradients of each model on its own.
-- **Variants:** the four combinations of spectrum and clipping. The variant "original, joint" has the training set-up of the paper; the [caveats](#8-caveats) list the differences.
+- **Variants:** the four combinations of spectrum and clipping. The variant "original, joint" has the training set-up of the paper; the [caveats](#9-caveats) list the differences.
 - **Seeds:** 0, 1 and 2. The seed sets only the initial weights; all seeds and variants of a dataset use the same training data and the same batch order.
 
 ### Training and data
@@ -75,6 +75,8 @@ The evaluation writes, under the sweep directory:
 | AW, FTM, IR mix | FTM solver of the 2D wave equation of Parker et al. (rigid walls, 25 modes per dimension, 3 channels, damping 1/s) | First half impulses, second half random fields | 121–144 | No |
 | SM γ=340, κ=0, modal, plucks | The PDE, grid, boundary conditions and initial conditions of SM γ=340, κ=0, FD, plucks, solved with the modal solver (`solver=modalplate`) | Plucks | 145–168 | No |
 | SM γ=340, κ=0, modal, IR mix | `solver=modalplate`, γ=340, κ=0; the impulses and random fields of the AW dataset, in sine modes 1–25 (`train.ic=ftm_impulse_random`) | First half impulses, second half random fields | 169–192 | No |
+| SM γ=340, κ=0, modal, impulses | As SM γ=340, κ=0, modal, IR mix, with impulses only (`train.ic=ftm_impulse`); full spectrum only | Impulses | 193–204 | No |
+| SM γ=340, κ=0, modal, random fields | As SM γ=340, κ=0, modal, IR mix, with random fields only (`train.ic=ftm_random`); full spectrum only | Random fields | 205–216 | No |
 
 With κ=0, the SM PDE is the 2D wave equation u_tt = γ² ∇²u, with u = 0 and ∇²u = 0 at the edges.
 The code labels this boundary condition "clamped"; the difference matrices impose a simply supported condition.
@@ -553,7 +555,32 @@ The ranges are over the two clipping modes; the values at steps 39–1999 are me
 - *If the results of the SM, modal, IR mix dataset are similar to the AW dataset, the remaining candidates for the difference between the AW dataset and the SM γ=340 pluck datasets are the initial conditions and the band limit, which this dataset changes together.* In the rate of diverging runs, the validation MSE and the increase of the MSE between steps 39 and 60, the SM, modal, IR mix dataset is similar to the AW dataset (observations 1–3). For these quantities, the remaining candidates are the initial conditions and the band limit; a plucks dataset truncated to 25 modes per dimension would separate them.
 - *If they are similar to the SM γ=340 pluck datasets, the remaining candidates are the boundary conditions, the channels and the damping.* In the long-term MSE of the full-spectrum FRNN, the SM, modal, IR mix dataset differs from both: 0.53–0.94 at step 1999, against 0.11–0.12 (AW) and ∞ (SM γ=340 pluck datasets). The SM, modal, IR mix dataset and the AW dataset differ in the boundary conditions, the channels and the damping, so these are the candidates for this difference. FTM plucks (modes 0–25) or an FTM with the channels (p, ∂p/∂t) would separate them.
 
-## 7. Candidate explanations of the difference between the AW dataset and the SM γ=340 pluck datasets
+## 7. SM γ=340, κ=0, modal, impulses and random fields (tasks 193–216)
+
+**Question:** which half of the IR mix lets the full-spectrum models extrapolate on SM γ=340, κ=0, modal?
+On SM, modal, IR mix, no full-spectrum run diverges; on SM, modal, plucks, the full-spectrum FRNN fails at about step 60 and then diverges (sections 5 and 6).
+
+**Change:** the training set of SM, modal, IR mix is replaced by impulses only (`train.ic=ftm_impulse`, tasks 193–204) or random fields only (`train.ic=ftm_random`, tasks 205–216).
+Full spectrum only, both clipping modes, seeds 0–2; everything else as tasks 169–192.
+All these runs use the extrapolation set of SM, modal, IR mix (`data.extrapolation.path`): the same 30 ICs (15 impulses, then 15 random fields), so the results compare directly with section 6, and each model is also evaluated on the IC type that it did not see in training.
+
+**Properties of the training sets** (from the generation, before training):
+
+- The first 512 trajectories of the impulses-only set are the 512 impulses of the IR mix, bit for bit; the last 512 are new draws. The random fields of the random-fields-only set are new draws of the same distribution as the random half of the IR mix.
+- Temporal spectrum of u (40-step Hann window): 50 / 90 / 99% of the power below 3.55 / 5.26 / 6.46 kHz for the impulses and 3.53 / 5.26 / 6.46 kHz for the random fields, the same as in the matching half of the IR mix.
+- RMS of u: 34.74 (impulses; IR mix 34.84) and 15.30 (random fields; IR mix 15.31).
+
+**Conditional statements** (written before the results). The criterion is the full-spectrum FRNN: its median relative MSE at step 60 (MSE divided by the MSE of a zero prediction of the same IC and step) and its rate of diverging runs. For reference, at step 60: SM, modal, plucks 0.57–0.64 (rate of diverging runs 0.82–1.00); SM, modal, IR mix 0.006–0.010 (rate 0).
+
+- *If the runs trained on impulses only have a relative MSE at step 60 of the order of 0.6 and diverging runs, impulses alone are not enough, and the random fields are necessary for the result of the IR mix.*
+- *If the runs trained on impulses only stay of the order of 0.01 at step 60 with no diverging runs, impulses alone are enough.*
+- *If the runs trained on random fields only stay of the order of the IR-mix values with no diverging runs, random fields alone are enough.*
+- *If both single-type training sets are enough, the difference from the plucks comes from a property of both IC types that the plucks do not have (for example, the band limit or the positions anywhere in the domain). If neither is enough, the mix of the two types is necessary.*
+- *A result between these values (for example, 0.05–0.3 at step 60, or a rate of diverging runs between 0 and the plucks' rate) does not decide the question.*
+
+**Results:** pending.
+
+## 8. Candidate explanations of the difference between the AW dataset and the SM γ=340 pluck datasets
 
 The candidates are the differences between the datasets.
 The first three come from the list of untested explanations in the thesis chapter on the FNO membrane results; the full sweep tests the wave speed alone (SM γ=340, κ=0, FD, plucks has the wave speed of the AW dataset).
@@ -567,7 +594,7 @@ The first three come from the list of untested explanations in the thesis chapte
 | Channels (AW: p, vx, vy; SM γ=340 pluck datasets: u, ∂u/∂t) | none | tested only together with the boundary conditions and the damping (section 6) |
 | Numerical dispersion of the FD solver (not in the thesis list) | SM, modal, plucks against SM, FD, plucks | tested: section 5 |
 
-## 8. Caveats
+## 9. Caveats
 
 ### Replication compared with the paper
 
