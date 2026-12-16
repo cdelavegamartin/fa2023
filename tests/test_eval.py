@@ -1,8 +1,11 @@
+import numpy as np
 import pandas as pd
 import torch
 from omegaconf import OmegaConf
 
 from platefno.util.eval import (
+    extrapolation_ic,
+    load_extrapolation_data,
     format_parameter,
     label_variants,
     run_settings,
@@ -141,3 +144,37 @@ def test_evaluate_run_validates_only_on_the_own_initial_condition(monkeypatch):
     )
     validate_2d_plate.evaluate_run("run")
     assert calls == [{"ic_eval": ["ftm_impulse_random"]}]
+
+
+def test_extrapolation_ic_from_the_extrapolation_path():
+    cfg = config(train={"ic": "ftm_impulse"})
+    cfg.data = {"extrapolation": {"path": "out/datasets/x/ic_ftm_impulse_random-n_30-steps_2000-seed_5.npy"}}
+    assert extrapolation_ic(cfg) == "ftm_impulse_random"
+
+
+def test_extrapolation_ic_of_earlier_runs_is_the_training_ic():
+    # Runs saved before data.extrapolation existed
+    assert extrapolation_ic(config()) == "pluck"
+    # Runs with the default path, which interpolates train.ic
+    cfg = config(train={"ic": "ftm_impulse_random"})
+    cfg.data = {"extrapolation": {"path": "d/ic_${train.ic}-n_30-steps_2000-seed_5.npy"}}
+    assert extrapolation_ic(cfg) == "ftm_impulse_random"
+
+
+def test_load_extrapolation_data_from_another_path(tmp_path):
+    # A run whose own extrapolation set has 1s; the other set has 2s
+    run = tmp_path / "run"
+    (run / ".hydra").mkdir(parents=True)
+    (run / "model").mkdir()
+    own, other = tmp_path / "own.npy", tmp_path / "other.npy"
+    np.save(own, np.ones((4, 5, 3, 3, 2)))
+    np.save(other, np.full((4, 5, 3, 3, 2), 2.0))
+    OmegaConf.save({"data": {"extrapolation": {"path": str(own)}}}, run / ".hydra" / "config.yaml")
+    torch.save(torch.tensor([10.0, 100.0]), run / "model" / "norms.pt")
+    model_input, target = load_extrapolation_data(str(run), 3, 2)
+    assert model_input.shape == (2, 1, 3, 3, 2) and target.shape == (2, 2, 3, 3, 2)
+    assert np.all(target[..., 0] == 10.0) and np.all(target[..., 1] == 100.0)
+    _, target = load_extrapolation_data(str(run), 3, 2, path=str(other))
+    assert np.all(target[..., 0] == 20.0) and np.all(target[..., 1] == 200.0)
+    _, target = load_extrapolation_data(str(run), 3, 2, path=str(other), scale=0.5)
+    assert np.all(target[..., 0] == 10.0) and np.all(target[..., 1] == 100.0)

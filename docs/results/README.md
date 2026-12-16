@@ -1,11 +1,11 @@
 # Full-spectrum sweep and the 340 m/s datasets: results
 
-Status: results of tasks 1–192 of `slurm/fullsweep.sbatch`. Tasks 193–216 (modal membrane, impulses only and random fields only) are not run yet.
+Status: results of tasks 1–216 of `slurm/fullsweep.sbatch`.
 
 This document gives the results of the full sweep: the replication of the paper, the effect of the full spectrum and of separate gradient clipping, and the comparison of the datasets with a wave speed of 340 m/s.
 It replaces the earlier reports `full-spectrum-sweep/README.md` (PR #13) and `plate-vs-wave2d-spectra/README.md` (PRs #14 and #17), which are in the history of the repository.
 
-The scripts in this directory make all the tables and figures from the result files and the datasets (see [Reproduce](#reproduce)): `tables.py` the tables of section 3, `spectra.py` and `plucks.py` the numbers and figures of section 4.
+The scripts in this directory make all the tables and figures from the result files and the datasets (see [Reproduce](#reproduce)): `tables.py` the tables of section 3, `spectra.py` and `plucks.py` the numbers and figures of section 4, `ic_split.py` the relative MSE by IC type of section 7, `pluck_extrapolation.py` the evaluation on plucks of section 7.
 
 ## 1. Definitions and assumptions
 
@@ -32,7 +32,7 @@ The AW dataset is "AW, FTM, IR mix".
 - **Models:** FGRU, FRNN and REF, as in the paper. FGRU and FRNN use `FourierConv2d`; REF uses `SpectralConv2d`.
 - **Spectrum:** "original" is the `FourierConv2d` of the paper, which keeps only the kx >= 0 half of the 2D spectrum; "full" (`nnarch.full_spectrum=true`) also keeps the kx < 0 half. The option does not change REF.
 - **Clipping:** "joint" clips the concatenated gradients of the three models together, as in the paper; "separate" (`train.clip_jointly=false`) clips the gradients of each model on its own.
-- **Variants:** the four combinations of spectrum and clipping. The variant "original, joint" has the training set-up of the paper; the [caveats](#8-caveats) list the differences.
+- **Variants:** the four combinations of spectrum and clipping. The variant "original, joint" has the training set-up of the paper; the [caveats](#9-caveats) list the differences.
 - **Seeds:** 0, 1 and 2. The seed sets only the initial weights; all seeds and variants of a dataset use the same training data and the same batch order.
 
 ### Training and data
@@ -49,6 +49,7 @@ The AW dataset is "AW, FTM, IR mix".
 - **Rate of diverging runs:** the fraction of (IC, channel) pairs of the 30 extrapolation ICs whose MSE becomes infinite within 2000 steps, as in the paper; the tables give the mean [min, max] over the 3 seeds. A prediction that stays finite does not count as diverging, whatever its error.
 - **MSE at a step:** for each run, the displacement MSE at that time step, median over the 30 extrapolation ICs (an IC whose MSE is infinite or NaN counts as infinite). The tables give the median [min, max] of this value over the 3 seeds, at steps 39 (the last step of the training horizon), 100, 1000 and 1999 (the last step of the extrapolation). Time step t is the t-th predicted step; step 0 is the input.
 - **Zero prediction:** the MSE of a prediction of 0 at the same step, which is the mean square of the normalised target (median over the ICs and runs of the dataset).
+  Each run normalises with the statistics of its own training set, so runs with different training sets can have different zero predictions on the same extrapolation set (section 7).
 - **Large values:** the models compute in float32, so a value of approximately 3.4e38 is the largest float32 number (an overflow just before the MSE becomes infinite).
 
 ### Summary statistics and significant figures
@@ -64,6 +65,7 @@ The evaluation writes, under the sweep directory:
 - `crossval_total.feather`: the validation MSE of every run and model, both channels (float32, the precision of the computation); per run, `validation/crossval.feather`. Each run also keeps its validation predictions and targets (`validation/val_<model>_out.npy`, `validation_input.npy`, `validation_output.npy`), from which any validation statistic can be recomputed.
 - `divergence.feather` (and one per evaluated subdirectory): the rate of diverging runs per run and model; per run, `validation/div_rate.feather`.
 - `long_term_mse.feather`: the MSE of every run, model (and the zero prediction), extrapolation IC, channel and time step 1–120, 1000 and 1999, in long format with the run settings and the IC type (`long_term_mse.py`).
+- `pluck_extrapolation_mse.feather`: the same for the full-spectrum SM, modal runs of every training set on the plucks of SM, modal, plucks, with an `amplitude` column (`pluck_extrapolation.py`, section 7).
 - per run, `validation/extrapolation_mse.npz`: the complete per-step record, `mse` with shape (model, IC, step, channel) in float32, for all 1999 steps and all channels, with the axis labels `models`, `steps` and `channels`.
 
 ## 2. Datasets
@@ -75,6 +77,8 @@ The evaluation writes, under the sweep directory:
 | AW, FTM, IR mix | FTM solver of the 2D wave equation of Parker et al. (rigid walls, 25 modes per dimension, 3 channels, damping 1/s) | First half impulses, second half random fields | 121–144 | No |
 | SM γ=340, κ=0, modal, plucks | The PDE, grid, boundary conditions and initial conditions of SM γ=340, κ=0, FD, plucks, solved with the modal solver (`solver=modalplate`) | Plucks | 145–168 | No |
 | SM γ=340, κ=0, modal, IR mix | `solver=modalplate`, γ=340, κ=0; the impulses and random fields of the AW dataset, in sine modes 1–25 (`train.ic=ftm_impulse_random`) | First half impulses, second half random fields | 169–192 | No |
+| SM γ=340, κ=0, modal, impulses | As SM γ=340, κ=0, modal, IR mix, with impulses only (`train.ic=ftm_impulse`); full spectrum only | Impulses | 193–204 | No |
+| SM γ=340, κ=0, modal, random fields | As SM γ=340, κ=0, modal, IR mix, with random fields only (`train.ic=ftm_random`); full spectrum only | Random fields | 205–216 | No |
 
 With κ=0, the SM PDE is the 2D wave equation u_tt = γ² ∇²u, with u = 0 and ∇²u = 0 at the edges.
 The code labels this boundary condition "clamped"; the difference matrices impose a simply supported condition.
@@ -110,6 +114,12 @@ Displacement:
 | SM γ=340, κ=0, modal, IR mix | FGRU | 0.184 (0.004) | 0.0051 (0.0017) | 0.170 (0.005) | 0.0013 (0.0004) | – |
 | SM γ=340, κ=0, modal, IR mix | FRNN | 0.171 (0.010) | 0.00059 (0.00018) | 0.161 (0.008) | 0.0008 (0.0002) | – |
 | SM γ=340, κ=0, modal, IR mix | REF | 0.0051 (0.0004) | 0.009 (0.007) | 0.0052 (0.0003) | 0.0052 (0.0005) | – |
+| SM γ=340, κ=0, modal, impulses | FGRU | – | 0.013 (0.006) | – | 0.0035 (0.0010) | – |
+| SM γ=340, κ=0, modal, impulses | FRNN | – | 0.0014 (0.0003) | – | 0.00146 (0.00020) | – |
+| SM γ=340, κ=0, modal, impulses | REF | – | 0.010 (0.004) | – | 0.010 (0.003) | – |
+| SM γ=340, κ=0, modal, random fields | FGRU | – | 0.0041 (0.0005) | – | 0.0020 (0.0004) | – |
+| SM γ=340, κ=0, modal, random fields | FRNN | – | 0.0015 (0.0012) | – | 0.0017 (0.0014) | – |
+| SM γ=340, κ=0, modal, random fields | REF | – | 0.0056 (0.0011) | – | 0.0049 (0.0014) | – |
 | AW, FTM, IR mix | FGRU | 0.184 (0.006) | 0.0046 (0.0007) | 0.172 (0.003) | 0.0018 (0.0004) | – |
 | AW, FTM, IR mix | FRNN | 0.176 (0.004) | 0.00042 (0.00018) | 0.173 (0.004) | 0.00042 (0.00018) | – |
 | AW, FTM, IR mix | REF | 0.0039 (0.0005) | 0.006 (0.003) | 0.0040 (0.0006) | 0.0040 (0.0006) | – |
@@ -139,6 +149,12 @@ Velocity:
 | SM γ=340, κ=0, modal, IR mix | FGRU | 0.182 (0.004) | 0.0027 (0.0007) | 0.170 (0.005) | 0.00080 (0.00009) |
 | SM γ=340, κ=0, modal, IR mix | FRNN | 0.154 (0.009) | 0.00031 (0.00012) | 0.144 (0.007) | 0.00036 (0.00012) |
 | SM γ=340, κ=0, modal, IR mix | REF | 0.0027 (0.0002) | 0.005 (0.004) | 0.0028 (0.0003) | 0.0028 (0.0003) |
+| SM γ=340, κ=0, modal, impulses | FGRU | – | 0.013 (0.005) | – | 0.0036 (0.0011) |
+| SM γ=340, κ=0, modal, impulses | FRNN | – | 0.0015 (0.0003) | – | 0.0015 (0.0002) |
+| SM γ=340, κ=0, modal, impulses | REF | – | 0.011 (0.004) | – | 0.011 (0.003) |
+| SM γ=340, κ=0, modal, random fields | FGRU | – | 0.0019 (0.0003) | – | 0.00091 (0.00006) |
+| SM γ=340, κ=0, modal, random fields | FRNN | – | 0.0007 (0.0003) | – | 0.0008 (0.0002) |
+| SM γ=340, κ=0, modal, random fields | REF | – | 0.0028 (0.0004) | – | 0.0027 (0.0006) |
 | AW, FTM, IR mix | FGRU | 0.205 (0.006) | 0.0053 (0.0011) | 0.195 (0.004) | 0.0019 (0.0005) |
 | AW, FTM, IR mix | FRNN | 0.201 (0.004) | 0.0005 (0.0002) | 0.198 (0.005) | 0.0005 (0.0002) |
 | AW, FTM, IR mix | REF | 0.0046 (0.0007) | 0.008 (0.004) | 0.0047 (0.0008) | 0.0047 (0.0008) |
@@ -170,6 +186,12 @@ The paper column is from the paper's table of diverging runs.
 | SM γ=340, κ=0, modal, IR mix | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
 | SM γ=340, κ=0, modal, IR mix | FRNN | 0.99 [0.97, 1.00] | 0.00 [0.00, 0.00] | 0.98 [0.93, 1.00] | 0.00 [0.00, 0.00] | – |
 | SM γ=340, κ=0, modal, IR mix | REF | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
+| SM γ=340, κ=0, modal, impulses | FGRU | – | 0.00 [0.00, 0.00] | – | 0.00 [0.00, 0.00] | – |
+| SM γ=340, κ=0, modal, impulses | FRNN | – | 0.00 [0.00, 0.00] | – | 0.00 [0.00, 0.00] | – |
+| SM γ=340, κ=0, modal, impulses | REF | – | 0.00 [0.00, 0.00] | – | 0.00 [0.00, 0.00] | – |
+| SM γ=340, κ=0, modal, random fields | FGRU | – | 0.00 [0.00, 0.00] | – | 0.00 [0.00, 0.00] | – |
+| SM γ=340, κ=0, modal, random fields | FRNN | – | 0.00 [0.00, 0.00] | – | 0.00 [0.00, 0.00] | – |
+| SM γ=340, κ=0, modal, random fields | REF | – | 0.00 [0.00, 0.00] | – | 0.00 [0.00, 0.00] | – |
 | AW, FTM, IR mix | FGRU | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
 | AW, FTM, IR mix | FRNN | 0.79 [0.43, 1.00] | 0.00 [0.00, 0.00] | 0.79 [0.47, 1.00] | 0.00 [0.00, 0.00] | – |
 | AW, FTM, IR mix | REF | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | – |
@@ -201,6 +223,12 @@ Step 39 (the last step of the training horizon):
 | SM γ=340, κ=0, modal, IR mix | FGRU | 0.3 [0.27, 0.31] | 0.011 [0.0073, 0.014] | 0.23 [0.22, 0.24] | 0.0031 [0.0016, 0.0033] | 1 |
 | SM γ=340, κ=0, modal, IR mix | FRNN | 0.21 [0.2, 0.23] | 0.0012 [0.001, 0.0015] | 0.2 [0.19, 0.21] | 0.0015 [0.0011, 0.0015] | 1 |
 | SM γ=340, κ=0, modal, IR mix | REF | 0.0096 [0.0083, 0.01] | 0.0095 [0.0088, 0.029] | 0.0096 [0.0089, 0.01] | 0.0099 [0.0085, 0.011] | 1 |
+| SM γ=340, κ=0, modal, impulses | FGRU | – | 0.093 [0.048, 0.093] | – | 0.031 [0.017, 0.034] | 0.6 |
+| SM γ=340, κ=0, modal, impulses | FRNN | – | 0.059 [0.051, 0.065] | – | 0.059 [0.054, 0.066] | 0.6 |
+| SM γ=340, κ=0, modal, impulses | REF | – | 0.085 [0.072, 0.11] | – | 0.088 [0.073, 0.11] | 0.6 |
+| SM γ=340, κ=0, modal, random fields | FGRU | – | 1.7 [1.6, 1.8] | – | 1.6 [1.6, 1.7] | 3.5 |
+| SM γ=340, κ=0, modal, random fields | FRNN | – | 0.74 [0.053, 0.8] | – | 0.56 [0.057, 0.78] | 3.5 |
+| SM γ=340, κ=0, modal, random fields | REF | – | 1.4 [1.3, 1.4] | – | 1.4 [1.3, 1.4] | 3.5 |
 | AW, FTM, IR mix | FGRU | 0.28 [0.25, 0.39] | 0.0072 [0.0057, 0.008] | 0.23 [0.22, 0.23] | 0.0026 [0.0019, 0.0035] | 1 |
 | AW, FTM, IR mix | FRNN | 0.24 [0.23, 0.24] | 0.00047 [0.00036, 0.00092] | 0.23 [0.23, 0.24] | 0.00047 [0.00037, 0.00096] | 1 |
 | AW, FTM, IR mix | REF | 0.0072 [0.0062, 0.0076] | 0.011 [0.0069, 0.017] | 0.0075 [0.0062, 0.0078] | 0.0074 [0.0061, 0.0077] | 1 |
@@ -230,6 +258,12 @@ Step 100:
 | SM γ=340, κ=0, modal, IR mix | FGRU | 1.7 [1.2, 1.8] | 0.11 [0.098, 0.12] | 1.2 [0.86, 1.4] | 0.039 [0.032, 0.049] | 1 |
 | SM γ=340, κ=0, modal, IR mix | FRNN | 1 [0.88, 1.2] | 0.024 [0.013, 0.039] | 0.99 [0.97, 1.1] | 0.027 [0.017, 0.03] | 1 |
 | SM γ=340, κ=0, modal, IR mix | REF | 0.15 [0.12, 0.16] | 0.14 [0.13, 0.37] | 0.16 [0.12, 0.16] | 0.15 [0.13, 0.16] | 1 |
+| SM γ=340, κ=0, modal, impulses | FGRU | – | 0.53 [0.38, 0.57] | – | 0.19 [0.16, 0.31] | 0.6 |
+| SM γ=340, κ=0, modal, impulses | FRNN | – | 0.22 [0.18, 0.33] | – | 0.22 [0.18, 0.32] | 0.6 |
+| SM γ=340, κ=0, modal, impulses | REF | – | 0.31 [0.23, 0.52] | – | 0.31 [0.22, 0.53] | 0.6 |
+| SM γ=340, κ=0, modal, random fields | FGRU | – | 1.8 [1.8, 2.3] | – | 1.7 [1.7, 1.8] | 3.5 |
+| SM γ=340, κ=0, modal, random fields | FRNN | – | 1.4 [1.4, 2] | – | 1.5 [1.4, 1.9] | 3.5 |
+| SM γ=340, κ=0, modal, random fields | REF | – | 1.4 [1.3, 1.4] | – | 1.5 [1.3, 1.5] | 3.5 |
 | AW, FTM, IR mix | FGRU | 1.3 [1.1, 1.3] | 0.092 [0.055, 0.1] | 1.2 [0.85, 1.4] | 0.026 [0.02, 0.03] | 0.98 |
 | AW, FTM, IR mix | FRNN | 0.84 [0.84, 0.98] | 0.0024 [0.0012, 0.0085] | 0.99 [0.8, 1] | 0.0023 [0.0012, 0.0078] | 0.98 |
 | AW, FTM, IR mix | REF | 0.093 [0.081, 0.11] | 0.18 [0.1, 0.19] | 0.088 [0.083, 0.11] | 0.092 [0.08, 0.11] | 0.98 |
@@ -259,6 +293,12 @@ Step 1000:
 | SM γ=340, κ=0, modal, IR mix | FGRU | 1.8 [1.2, 2.5] | 1.1 [0.94, 1.4] | 1.7 [1.6, 2.1] | 1.4 [0.49, 1.8] | 0.98 |
 | SM γ=340, κ=0, modal, IR mix | FRNN | 3.4e+38 [1.4e+15, ∞] | 0.24 [0.23, 0.32] | ∞ [3.4e+38, ∞] | 0.32 [0.3, 0.68] | 0.98 |
 | SM γ=340, κ=0, modal, IR mix | REF | 0.72 [0.67, 1.4] | 0.77 [0.7, 2.9] | 0.68 [0.67, 1.4] | 0.72 [0.67, 1.5] | 0.98 |
+| SM γ=340, κ=0, modal, impulses | FGRU | – | 1.6 [0.84, 2.1] | – | 3.2 [3, 4.5] | 0.56 |
+| SM γ=340, κ=0, modal, impulses | FRNN | – | 0.57 [0.56, 1] | – | 0.57 [0.56, 1.6] | 0.56 |
+| SM γ=340, κ=0, modal, impulses | REF | – | 0.56 [0.56, 0.62] | – | 0.56 [0.56, 0.64] | 0.56 |
+| SM γ=340, κ=0, modal, random fields | FGRU | – | 4.8 [1.8, 5.4] | – | 3.3 [2.5, 3.4] | 3.3 |
+| SM γ=340, κ=0, modal, random fields | FRNN | – | 2.1 [1.6, 2.8] | – | 2.1 [1.7, 2.4] | 3.3 |
+| SM γ=340, κ=0, modal, random fields | REF | – | 1.4 [1.4, 1.5] | – | 1.4 [1.3, 1.5] | 3.3 |
 | AW, FTM, IR mix | FGRU | 2 [1.7, 3.8] | 1.7 [1.1, 4.1] | 2.5 [2, 45] | 1.1 [0.39, 2.1] | 0.95 |
 | AW, FTM, IR mix | FRNN | ∞ [4.2, ∞] | 0.045 [0.018, 0.24] | 4.8e+30 [2.7, ∞] | 0.043 [0.02, 0.23] | 0.95 |
 | AW, FTM, IR mix | REF | 1.4 [1.3, 1.6] | 1.6 [1.4, 2.4] | 1.4 [1.2, 1.8] | 1.3 [1.1, 1.4] | 0.95 |
@@ -288,6 +328,12 @@ Step 1999 (the last step of the extrapolation):
 | SM γ=340, κ=0, modal, IR mix | FGRU | 1.9 [1.6, 2.1] | 1.8 [1.5, 3.8] | 1.9 [1.8, 2.1] | 1.4 [1.2, 2] | 1 |
 | SM γ=340, κ=0, modal, IR mix | FRNN | ∞ [3.4e+38, ∞] | 0.94 [0.58, 1.8] | ∞ [∞, ∞] | 0.53 [0.47, 1.3] | 1 |
 | SM γ=340, κ=0, modal, IR mix | REF | 1.5 [1.2, 1.6] | 1.9 [1.3, 2.5] | 1.8 [1.2, 1.9] | 1.7 [1.2, 1.9] | 1 |
+| SM γ=340, κ=0, modal, impulses | FGRU | – | 1.4 [0.84, 1.5] | – | 3.6 [3.2, 4.8] | 0.6 |
+| SM γ=340, κ=0, modal, impulses | FRNN | – | 0.6 [0.6, 1.5] | – | 0.62 [0.6, 2.1] | 0.6 |
+| SM γ=340, κ=0, modal, impulses | REF | – | 0.6 [0.6, 0.72] | – | 0.6 [0.6, 0.74] | 0.6 |
+| SM γ=340, κ=0, modal, random fields | FGRU | – | 4.9 [2.2, 5.5] | – | 4.7 [3.6, 5.1] | 3.5 |
+| SM γ=340, κ=0, modal, random fields | FRNN | – | 2.7 [1.7, 3.4] | – | 2.5 [1.8, 3.2] | 3.5 |
+| SM γ=340, κ=0, modal, random fields | REF | – | 1.6 [1.5, 1.7] | – | 1.6 [1.5, 1.7] | 3.5 |
 | AW, FTM, IR mix | FGRU | 2 [1.7, 2.3] | 2.6 [2.1, 5.5] | 2.2 [2, 51] | 1.6 [1.6, 3.7] | 0.92 |
 | AW, FTM, IR mix | FRNN | ∞ [4.2, ∞] | 0.12 [0.078, 0.5] | ∞ [1.2e+18, ∞] | 0.11 [0.084, 0.45] | 0.92 |
 | AW, FTM, IR mix | REF | 3 [1.5, 3.1] | 2.6 [2.5, 4.1] | 2.8 [1.7, 3.1] | 2.5 [1.6, 3.2] | 0.92 |
@@ -305,6 +351,8 @@ For each run, the median over the ICs of the displacement MSE at each step; the 
 | SM γ=340, κ=0, FD, plucks | ![](fig_long_term_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
 | SM γ=340, κ=0, modal, plucks | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
 | SM γ=340, κ=0, modal, IR mix | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_impulse_random.png) |
+| SM γ=340, κ=0, modal, impulses | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_impulse.png) |
+| SM γ=340, κ=0, modal, random fields | ![](fig_long_term_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_random.png) |
 | AW, FTM, IR mix | ![](fig_long_term_wave2d_ftm-ic_impulse_random.png) |
 
 ### 3.5 Example extrapolations (2000 steps)
@@ -320,6 +368,8 @@ MSE per step of the 30 extrapolation ICs for the 3 seeds, joint clipping, origin
 | SM γ=340, κ=0, FD, plucks | ![](fig_extrapolation_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
 | SM γ=340, κ=0, modal, plucks | ![](fig_extrapolation_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_pluck.png) |
 | SM γ=340, κ=0, modal, IR mix | ![](fig_extrapolation_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_impulse_random.png) |
+| SM γ=340, κ=0, modal, impulses | ![](fig_extrapolation_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_impulse.png) |
+| SM γ=340, κ=0, modal, random fields | ![](fig_extrapolation_modalplate_gamma_340.0-kappa_0.0-damping_nodamping-ic_ftm_random.png) |
 | AW, FTM, IR mix | ![](fig_extrapolation_wave2d_ftm-ic_impulse_random.png) |
 
 ### 3.6 Observations
@@ -331,7 +381,7 @@ Quantities from the tables above; ranges are over the datasets or variants named
 3. **Original spectrum on the AW dataset and the SM, modal, IR mix dataset:** validation MSE of FGRU and FRNN 0.17–0.18 (AW) and 0.16–0.18 (SM, modal, IR mix), against 0.0039–0.0040 (AW) and 0.0051–0.0052 (SM, modal, IR mix) for REF.
 4. **Clipping:** with the original spectrum, separate clipping gives a 1.6–2.1 times smaller FGRU validation MSE than joint clipping on the six datasets with plucks. With the full spectrum and joint clipping, the REF validation MSE is 0.0065 on the AW dataset and 0.009 on the SM, modal, IR mix dataset, against 0.0039 and 0.0051 with the original spectrum.
 5. **Spectrum, divergence:** with the full spectrum, the rate of diverging runs of FRNN is 0 on SM γ=1, κ=0.1, on the AW dataset and on the SM, modal, IR mix dataset (both clipping modes); with the original spectrum, it is 0.79 on the AW dataset and 0.98–0.99 on the SM, modal, IR mix dataset. On the FD solver γ=340 and SM, modal, plucks, it is 0.76–1.00 for all four variants. REF has a rate of 0 on the AW dataset and on the SM, modal, IR mix dataset for all four variants.
-6. **MSE at step 1999:** on all six datasets with plucks, the FGRU MSE at step 1999 is 0.42–1.4 (medians over the seeds), against a zero prediction of 0.42–1.1 for the same datasets. The full-spectrum FRNN has a median MSE at step 1999 of 0.11–0.12 on the AW dataset (zero prediction 0.92) and of 0.53 (separate clipping) and 0.94 (joint clipping) on the SM, modal, IR mix dataset (zero prediction 1.0); these are the only (dataset, model, variant) with a median MSE at step 1999 less than the zero prediction.
+6. **MSE at step 1999:** on all six datasets with plucks, the FGRU MSE at step 1999 is 0.42–1.4 (medians over the seeds), against a zero prediction of 0.42–1.1 for the same datasets. The full-spectrum FRNN has a median MSE at step 1999 of 0.11–0.12 on the AW dataset (zero prediction 0.92) and of 0.53 (separate clipping) and 0.94 (joint clipping) on the SM, modal, IR mix dataset (zero prediction 1.0); these are the only (dataset, model, variant) of tasks 1–192 with a median MSE at step 1999 less than the zero prediction. Section 7 gives the results of tasks 193–216, whose absolute MSE is in other normalised units.
 7. **Time after the training horizon:** on the two SM γ=340 pluck datasets, the median MSE of all models and variants is 0.0015–0.068 at step 39, 0.55–1.0 at step 60 and 1.1 or more at step 100, against a zero prediction of approximately 1.0. On the AW dataset and the SM, modal, IR mix dataset, the median MSE of REF and of the full-spectrum FGRU and FRNN increases by a factor of 2–6 between steps 39 and 60 (AW: 2.1–4.1; SM, modal, IR mix: 3.3–6.2). The full-spectrum FRNN has a median MSE of 0.00047 at step 39 and 0.0023–0.0024 at step 100 on the AW dataset, and of 0.0012–0.0015 at step 39 and 0.024–0.027 at step 100 on the SM, modal, IR mix dataset.
 8. **Spectrum, MSE at step 39:** with the full spectrum, the median FGRU MSE at step 39 is 8.3–17 times less (joint clipping) and 5.7–8.5 times less (separate clipping) on the six datasets with plucks, and 27–88 times less on the AW dataset and the SM, modal, IR mix dataset.
 9. **Full spectrum against REF:** with the full spectrum, FGRU and FRNN have a lower validation MSE than REF with the same clipping mode on all eight datasets.
@@ -553,7 +603,108 @@ The ranges are over the two clipping modes; the values at steps 39–1999 are me
 - *If the results of the SM, modal, IR mix dataset are similar to the AW dataset, the remaining candidates for the difference between the AW dataset and the SM γ=340 pluck datasets are the initial conditions and the band limit, which this dataset changes together.* In the rate of diverging runs, the validation MSE and the increase of the MSE between steps 39 and 60, the SM, modal, IR mix dataset is similar to the AW dataset (observations 1–3). For these quantities, the remaining candidates are the initial conditions and the band limit; a plucks dataset truncated to 25 modes per dimension would separate them.
 - *If they are similar to the SM γ=340 pluck datasets, the remaining candidates are the boundary conditions, the channels and the damping.* In the long-term MSE of the full-spectrum FRNN, the SM, modal, IR mix dataset differs from both: 0.53–0.94 at step 1999, against 0.11–0.12 (AW) and ∞ (SM γ=340 pluck datasets). The SM, modal, IR mix dataset and the AW dataset differ in the boundary conditions, the channels and the damping, so these are the candidates for this difference. FTM plucks (modes 0–25) or an FTM with the channels (p, ∂p/∂t) would separate them.
 
-## 7. Candidate explanations of the difference between the AW dataset and the SM γ=340 pluck datasets
+## 7. SM γ=340, κ=0, modal, impulses and random fields (tasks 193–216)
+
+**Question:** which half of the IR mix lets the full-spectrum models extrapolate on SM γ=340, κ=0, modal?
+On SM, modal, IR mix, no full-spectrum run diverges; on SM, modal, plucks, the full-spectrum FRNN fails at about step 60 and then diverges (sections 5 and 6).
+
+**Change:** the training set of SM, modal, IR mix is replaced by impulses only (`train.ic=ftm_impulse`, tasks 193–204) or random fields only (`train.ic=ftm_random`, tasks 205–216).
+Full spectrum only, both clipping modes, seeds 0–2; everything else as tasks 169–192.
+All these runs use the extrapolation set of SM, modal, IR mix (`data.extrapolation.path`): the same 30 ICs (15 impulses, then 15 random fields), so the results compare directly with section 6, and each model is also evaluated on the IC type that it did not see in training.
+
+**Properties of the training sets** (from the generation, before training):
+
+- The first 512 trajectories of the impulses-only set are the 512 impulses of the IR mix, bit for bit; the last 512 are new draws. The random fields of the random-fields-only set are new draws of the same distribution as the random half of the IR mix.
+- Temporal spectrum of u (40-step Hann window): 50 / 90 / 99% of the power below 3.55 / 5.26 / 6.46 kHz for the impulses and 3.53 / 5.26 / 6.46 kHz for the random fields, the same as in the matching half of the IR mix.
+- RMS of u: 34.74 (impulses; IR mix 34.84) and 15.30 (random fields; IR mix 15.31).
+
+**Conditional statements** (written before the results). The criterion is the full-spectrum FRNN: its median relative MSE at step 60 (MSE divided by the MSE of a zero prediction of the same IC and step) and its rate of diverging runs. For reference, at step 60: SM, modal, plucks 0.57–0.64 (rate of diverging runs 0.82–1.00); SM, modal, IR mix 0.006–0.010 (rate 0).
+
+- *If the runs trained on impulses only have a relative MSE at step 60 of the order of 0.6 and diverging runs, impulses alone are not enough, and the random fields are necessary for the result of the IR mix.*
+- *If the runs trained on impulses only stay of the order of 0.01 at step 60 with no diverging runs, impulses alone are enough.*
+- *If the runs trained on random fields only stay of the order of the IR-mix values with no diverging runs, random fields alone are enough.*
+- *If both single-type training sets are enough, the difference from the plucks comes from a property of both IC types that the plucks do not have (for example, the band limit or the positions anywhere in the domain). If neither is enough, the mix of the two types is necessary.*
+- *A result between these values (for example, 0.05–0.3 at step 60, or a rate of diverging runs between 0 and the plucks' rate) does not decide the question.*
+
+**Results.** Relative MSE of the displacement (MSE divided by the MSE of a zero prediction of the same IC and step; per run the median over the 15 ICs of a type, then median [min, max] over the 3 seeds), full spectrum, joint / separate clipping (`ic_split.py`; all models and steps 10–1999 in its output):
+
+| Training set | Model | Extrapolation ICs | Step 39 | Step 60 | Step 100 | Step 1999 |
+|---|---|---|---|---|---|---|
+| Plucks | FRNN | plucks | 0.0027 / 0.0021 | 0.64 [0.57, 1.1] / 0.57 [0.53, 1.3] | 8 / 7.8 | ∞ / ∞ |
+| IR mix | FRNN | impulses | 0.0011 / 0.0011 | 0.0082 [0.0052, 0.012] / 0.010 [0.0050, 0.010] | 0.025 / 0.029 | 1.4 / 0.57 |
+| IR mix | FRNN | random fields | 0.0020 / 0.0027 | 0.0059 [0.0045, 0.0073] / 0.0067 [0.0062, 0.0082] | 0.0094 / 0.011 | 0.35 / 0.37 |
+| Impulses | FRNN | impulses | 0.0018 / 0.0020 | 0.051 [0.049, 0.092] / 0.052 [0.051, 0.091] | 0.39 / 0.38 | 1.0 / 1.0 |
+| Impulses | FRNN | random fields | 0.64 / 0.65 | 0.78 [0.72, 0.83] / 0.81 [0.73, 0.83] | 0.89 / 0.92 | 1.0 / 1.0 |
+| Random fields | FRNN | impulses | 0.47 / 0.46 | 0.64 [0.46, 0.76] / 0.65 [0.47, 0.72] | 0.67 / 0.69 | 1.0 / 1.0 |
+| Random fields | FRNN | random fields | 0.00095 / 0.0011 | 0.0017 [0.0016, 0.0037] / 0.0020 [0.0019, 0.0039] | 0.0026 / 0.0027 | 0.11 [0.077, 0.55] / 0.12 [0.083, 0.43] |
+| Impulses | FGRU | impulses | 0.011 / 0.0032 | 0.20 / 0.063 | 0.91 / 0.31 | 1.5 / 3.7 |
+| Impulses | REF | impulses | 0.014 / 0.014 | 0.23 / 0.24 | 0.74 / 0.76 | 1.1 / 1.0 |
+| Random fields | FGRU | random fields | 0.0038 / 0.0019 | 0.012 / 0.0052 | 0.025 / 0.020 | 2.8 / 2.4 |
+| Random fields | REF | random fields | 0.0060 / 0.0055 | 0.0089 / 0.0083 | 0.013 / 0.013 | 0.23 / 0.21 |
+
+For comparison, the full-spectrum FRNN on the AW dataset (same computation, in the output of `ic_split.py`): 0.0013 at step 60 and 0.12–0.13 at step 1999 on the random-field ICs; 0.0017–0.0018 and 0.13 on the impulse ICs.
+
+| Training set | Figure |
+|---|---|
+| Impulses | ![MSE by initial condition type, SM, modal, impulses](fig_ic_types_modal_ftm_impulse.png) |
+| Random fields | ![MSE by initial condition type, SM, modal, random fields](fig_ic_types_modal_ftm_random.png) |
+
+1. **Divergence:** no run diverges, for all models and both clipping modes, on both training sets (section 3.2).
+2. **Own IC type, random fields:** the full-spectrum FRNN trained on random fields only has a relative MSE on the random-field ICs of 0.0016–0.0039 at step 60 and 0.077–0.55 at step 1999 (range over seeds and clipping modes), against 0.0045–0.0082 and 0.21–3.1 for the IR-mix runs on the same ICs. The medians are lower at every step of the table (step 1999: 0.11 / 0.12 against 0.35 / 0.37).
+3. **Own IC type, impulses:** the full-spectrum FRNN trained on impulses only has a relative MSE on the impulse ICs of 0.049–0.092 at step 60, against 0.0050–0.012 for the IR-mix runs, and 1.0–2.4 from step 1000.
+4. **Output amplitude** (FRNN, joint clipping, seed 0; IC 0, an impulse, and IC 15, a random field; RMS of the predicted displacement divided by the RMS of the target, at steps 39 / 100 / 500 / 1999): trained on impulses only, 1.0 / 0.68 / 0.13 / 0.050 on the impulse and 0.38 / 0.22 / 0.13 / 0.17 on the random field; trained on random fields only, 1.0 / 1.0 / 1.0 / 1.0 on the random field and 0.63 / 0.52 / 0.42 / 0.41 on the impulse; trained on the IR mix, 1.0 / 0.95 / 0.94 / 1.1 and 1.0 / 1.0 / 0.95 / 0.93. The flat MSE at the target power after about step 100 in the figure of the impulses-only runs agrees with an output that decays to almost zero, not with a divergence. This check uses one run and two ICs.
+5. **Other IC type:** on the IC type that they did not see in training, all models have a median relative MSE of 0.46–0.82 at step 39 (step 10: 0.011–0.62), except FGRU trained on impulses with separate clipping (0.18 [0.15, 0.31] at step 39).
+6. **Absolute MSE:** the zero prediction in the tables of section 3 is 1.0 for the IR mix, 0.6 for impulses only and 3.5 for random fields only, on the same 30 ICs. Each run normalises the data with the statistics of its own training set, and the random fields have about half the RMS of the impulses (section 7, properties). The absolute MSE of these runs therefore does not compare across training sets; the relative MSE does.
+7. **FGRU and REF** (relative MSE on the IC type of the training set, medians over the seeds, joint / separate clipping; [min, max] over the seeds of both clipping modes):
+   - REF trained on random fields only: 0.0089 / 0.0083 at step 60, 0.10 / 0.090 at step 1000 and 0.23 / 0.21 at step 1999 [0.19, 0.28]. With the IR mix, REF has 1.5–2.1 at step 1999 on the random-field ICs; on the AW dataset, 3.1–5.1. Of the full-spectrum REF runs of section 7, the AW dataset and SM, modal, IR mix, only the random-fields-only runs have a relative MSE at step 1999 less than 1.
+   - FGRU trained on random fields only: 0.012 / 0.0052 at step 60 and 0.025 / 0.020 at step 100, then 2.8 / 1.0 at step 1000 and 2.8 / 2.4 at step 1999 [0.44, 3.8]. With the IR mix, FGRU has 2.0–2.5 at step 1999 on the random-field ICs; on the AW dataset, 2.9–8.8.
+   - Trained on impulses only: FGRU 0.20 / 0.063 and REF 0.23 / 0.24 at step 60; at step 1999, FGRU 1.5 / 3.7 and REF 1.1 / 1.0.
+   - On the IC type that they did not see in training, see observation 5. REF trained on random fields only has 0.48–0.59 on the impulse ICs at all steps of the table, from step 10.
+
+**Outcome for the conditional statements:**
+
+- *Impulses fail like the plucks:* does not apply. The relative MSE at step 60 is 0.049–0.092, not of the order of 0.6, and no run diverges.
+- *Impulses alone are enough:* does not apply. The relative MSE at step 60 is 5–6 times that of the IR-mix runs on the same ICs, and 1.0 from step 1000 (observation 3).
+- For the impulses, the result is in the range that the statements define as not decisive (0.05–0.3 at step 60). The impulses-only runs neither diverge, as the pluck runs do, nor keep the amplitude, as the IR-mix runs do: their output decays (observation 4).
+- *Random fields alone are enough:* applies to the random-field ICs. The relative MSE at step 60 is 0.0016–0.0039 and no run diverges. On the impulse ICs, the same runs have 0.46–0.76 at step 60 (observation 5).
+- *Both, or neither:* not decided, because the impulses-only result is not decisive.
+
+**Caveats:**
+
+- The impulses-only training set has twice the impulses of the IR mix (1024 against 512); its first 512 are the impulses of the IR mix. The random-fields-only set has 1024 new random draws.
+- The validation set (last 103 trajectories) has one IC type only, so the validation MSE of section 3.1 does not compare with the IR mix.
+- Normalisation per training set (observation 6).
+- The output amplitude (observation 4) is from one run and two ICs.
+
+**Evaluation on plucks.** The full-spectrum runs of every SM, modal training set, evaluated on the 30 plucks of the extrapolation set of SM, modal, plucks (`pluck_extrapolation.py`), with the normalisation of the run's own training set:
+
+- **As generated:** with the normalisation of an FTM training set, the plucks have a displacement RMS of 0.001–0.003, against about 1 for the training data. All models trained on FTM ICs then have a median relative MSE of 29–1.5e3 at step 10 and larger later. This tests an amplitude about 500 times smaller than the training data, not the shape of the plucks, because the networks are not scale-equivariant.
+- **Matched:** the raw plucks multiplied by one factor per run (358 for random fields only, 653 for the IR mix, 861 for impulses only; 0.996 for plucks), so that their normalised displacement RMS in steps 0–39 is equal to the displacement std of the training set. The factor is the same for both channels, so the data is still a solution of the linear PDE; the normalised velocity RMS is then 0.52.
+
+Relative MSE on plucks, matched amplitude, full spectrum, median over the seeds, joint / separate clipping; the last column is the fraction of the (run, IC) pairs with an infinite MSE at step 1999, joint / separate:
+
+| Training set | Model | Step 10 | Step 39 | Step 60 | Step 100 | Step 1000 | Step 1999 | Infinite at step 1999 |
+|---|---|---|---|---|---|---|---|---|
+| Plucks | FRNN | 0.00045 / 0.00046 | 0.0027 / 0.0021 | 0.64 / 0.57 | 8.0 / 7.8 | 3.3e+38 / 5.0e+38 | ∞ / ∞ | 0.82 / 0.81 |
+| IR mix | FRNN | 0.031 / 0.029 | 0.049 / 0.067 | 0.10 / 0.12 | 0.15 / 0.14 | 0.98 / 1.1 | 2.9 / 1.5 | 0 / 0 |
+| Impulses | FRNN | 0.10 / 0.087 | 0.21 / 0.20 | 0.50 / 0.50 | 0.91 / 0.91 | 1.0 / 1.0 | 1.0 / 1.0 | 0.01 / 0.01 |
+| Random fields | FRNN | 0.028 / 0.033 | 0.086 / 0.084 | 0.14 / 0.13 | 0.18 / 0.17 | 1.0 / 1.1 | 1.7 / 2.1 | 0 / 0 |
+| Plucks | REF | 0.0030 / 0.0034 | 0.027 / 0.026 | 0.90 / 0.89 | 2.8 / 1.0 | 4.3e+38 / 1.0 | ∞ / 1.0 | 0.58 / 0.33 |
+| IR mix | REF | 0.075 / 0.058 | 0.35 / 0.26 | 0.53 / 0.41 | 0.82 / 0.66 | 1.9 / 1.4 | 2.3 / 2.1 | 0 / 0 |
+| Impulses | REF | 0.11 / 0.076 | 0.60 / 0.55 | 0.94 / 0.93 | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 | 0 / 0 |
+| Random fields | REF | 0.13 / 0.13 | 0.15 / 0.16 | 0.25 / 0.24 | 0.36 / 0.34 | 0.67 / 0.69 | 1.2 / 1.1 | 0 / 0 |
+| Plucks | FGRU | 0.0029 / 0.0018 | 0.0068 / 0.0052 | 0.69 / 0.61 | 1.2 / 1.2 | 1.3 / 1.3 | 1.3 / 1.3 | 0 / 0 |
+| IR mix | FGRU | 0.25 / 0.10 | 0.30 / 0.10 | 0.42 / 0.19 | 0.52 / 0.25 | 1.4 / 1.5 | 1.5 / 1.4 | 0 / 0 |
+| Impulses | FGRU | 0.51 / 0.32 | 1.8 / 1.8 | 1.4 / 1.6 | 1.2 / 0.90 | 1.3 / 4.3 | 1.3 / 5.1 | 0 / 0 |
+| Random fields | FGRU | 0.096 / 0.075 | 0.19 / 0.13 | 0.43 / 0.23 | 0.80 / 0.59 | 3.7 / 1.2 | 3.4 / 2.4 | 0 / 0 |
+
+8. **Within the training horizon:** at step 39, the models trained on FTM ICs have 0.049–1.8 on the plucks, against 0.0021–0.027 for the models trained on plucks. The FRNN trained on random fields only has 0.084–0.086, about 30–40 times the FRNN trained on plucks.
+9. **After the training horizon:** at step 60, the models trained on plucks have 0.57–0.90. The FRNN trained on random fields only has 0.13–0.14 and the FRNN trained on the IR mix 0.10–0.12; REF trained on random fields only, 0.24–0.25. No (run, IC) pair of the models trained on FTM ICs has an infinite MSE at step 1999, except one of the 90 pairs in each clipping mode of the FRNN trained on impulses only.
+10. **Long term:** at step 1999, all medians are 1.0 or more. At step 1000, the medians less than 1 are REF trained on random fields only (0.67 / 0.69) and the FRNN trained on the IR mix with joint clipping (0.98). The FRNN and REF trained on impulses only reach 1.0 by step 1000 (REF by step 100), as on the FTM ICs (observation 4).
+
+Caveats of the evaluation on plucks: the matched amplitude is a choice (the displacement RMS in steps 0–39); the normalised velocity of the matched plucks has an RMS of 0.52, not 1. Without the matching, the result is that of the amplitude, not of the IC type.
+
+## 8. Candidate explanations of the difference between the AW dataset and the SM γ=340 pluck datasets
 
 The candidates are the differences between the datasets.
 The first three come from the list of untested explanations in the thesis chapter on the FNO membrane results; the full sweep tests the wave speed alone (SM γ=340, κ=0, FD, plucks has the wave speed of the AW dataset).
@@ -561,13 +712,13 @@ The first three come from the list of untested explanations in the thesis chapte
 | Candidate | Datasets that differ only in this property | Status |
 |---|---|---|
 | Band limit (AW: modes 1–25 per dimension) | none yet; SM, modal, plucks truncated to 25 modes per dimension would differ from SM, modal, plucks only in the band limit | tested only together with the initial conditions (section 6) |
-| Initial conditions (AW: wideband impulses and random fields anywhere in the domain; SM γ=340 pluck datasets: plucks) | SM, modal, IR mix against SM, modal, plucks, which also differ in the band limit | tested together with the band limit (section 6): the SM, modal, IR mix dataset has the rate of diverging runs and the increase of the MSE after the training horizon of the FTM, not of the SM γ=340 pluck datasets |
+| Initial conditions (AW: wideband impulses and random fields anywhere in the domain; SM γ=340 pluck datasets: plucks) | SM, modal, IR mix against SM, modal, plucks, which also differ in the band limit | tested together with the band limit (section 6): the SM, modal, IR mix dataset has the rate of diverging runs and the increase of the MSE after the training horizon of the FTM, not of the SM γ=340 pluck datasets. Each half of the IR mix (section 7): with random fields only, no run diverges and the full-spectrum FRNN on random-field ICs has a relative MSE of 0.0017–0.0020 at step 60 and 0.11–0.12 at step 1999 (medians; AW: 0.0013 and 0.12–0.13); with impulses only, no run diverges, but the output decays (one run checked) and the relative MSE on impulse ICs is 0.051–0.052 at step 60 and 1.0 from step 1000 |
 | Boundary conditions (rigid walls against u = 0) | SM, modal, IR mix against the AW dataset, which also differ in the channels and the damping | tested together with the channels and the damping (section 6): the same rate of diverging runs (0 for the full spectrum); a 4–9 times larger median MSE of the full-spectrum FRNN at step 1999 on the SM, modal, IR mix dataset |
 | Damping (AW: 1/s, an amplitude factor of 0.9992 over the training horizon; SM γ=340 pluck datasets: none) | none | tested only together with the boundary conditions and the channels (section 6) |
 | Channels (AW: p, vx, vy; SM γ=340 pluck datasets: u, ∂u/∂t) | none | tested only together with the boundary conditions and the damping (section 6) |
 | Numerical dispersion of the FD solver (not in the thesis list) | SM, modal, plucks against SM, FD, plucks | tested: section 5 |
 
-## 8. Caveats
+## 9. Caveats
 
 ### Replication compared with the paper
 
@@ -610,6 +761,8 @@ uv run python docs/results/long_term_mse.py $FA2023_OUTPUT/fullspectrumsweep $FA
 uv run python docs/results/tables.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/plots.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
+uv run python docs/results/ic_split.py $FA2023_OUTPUT/fullspectrumsweep/long_term_mse.feather
+uv run python docs/results/pluck_extrapolation.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/extrapolation_examples.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/spectra.py $FA2023_OUTPUT/datasets
 uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
@@ -618,3 +771,4 @@ uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
 Durations on an RTX 3060 Laptop GPU (6 GB), for the 96 runs: `validate_2d_plate.py` about 4 min; `evaluate_extrapolation.py` about 20 min per dataset (12 runs); `long_term_mse.py` about 40 min; `spectra.py` and `plucks.py` a few minutes on the CPU; the other scripts seconds.
 
 `evaluate_extrapolation.py` can also run on one subdirectory of the sweep (for example, one dataset); `tables.py` reads every `divergence.feather` under the sweep directory.
+For tasks 193–216, `validate_2d_plate.py` and `long_term_mse.py` took about 20 s per run; `pluck_extrapolation.py` about 15 min for its 48 evaluations (24 runs, 2 amplitudes).
