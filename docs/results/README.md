@@ -5,7 +5,7 @@ Status: results of tasks 1–216 of `slurm/fullsweep.sbatch`.
 This document gives the results of the full sweep: the replication of the paper, the effect of the full spectrum and of separate gradient clipping, and the comparison of the datasets with a wave speed of 340 m/s.
 It replaces the earlier reports `full-spectrum-sweep/README.md` (PR #13) and `plate-vs-wave2d-spectra/README.md` (PRs #14 and #17), which are in the history of the repository.
 
-The scripts in this directory make all the tables and figures from the result files and the datasets (see [Reproduce](#reproduce)): `tables.py` the tables of section 3, `spectra.py` and `plucks.py` the numbers and figures of section 4, `ic_split.py` the relative MSE by IC type of section 7.
+The scripts in this directory make all the tables and figures from the result files and the datasets (see [Reproduce](#reproduce)): `tables.py` the tables of section 3, `spectra.py` and `plucks.py` the numbers and figures of section 4, `ic_split.py` the relative MSE by IC type of section 7, `pluck_extrapolation.py` the evaluation on plucks of section 7.
 
 ## 1. Definitions and assumptions
 
@@ -65,6 +65,7 @@ The evaluation writes, under the sweep directory:
 - `crossval_total.feather`: the validation MSE of every run and model, both channels (float32, the precision of the computation); per run, `validation/crossval.feather`. Each run also keeps its validation predictions and targets (`validation/val_<model>_out.npy`, `validation_input.npy`, `validation_output.npy`), from which any validation statistic can be recomputed.
 - `divergence.feather` (and one per evaluated subdirectory): the rate of diverging runs per run and model; per run, `validation/div_rate.feather`.
 - `long_term_mse.feather`: the MSE of every run, model (and the zero prediction), extrapolation IC, channel and time step 1–120, 1000 and 1999, in long format with the run settings and the IC type (`long_term_mse.py`).
+- `pluck_extrapolation_mse.feather`: the same for the full-spectrum SM, modal runs of every training set on the plucks of SM, modal, plucks, with an `amplitude` column (`pluck_extrapolation.py`, section 7).
 - per run, `validation/extrapolation_mse.npz`: the complete per-step record, `mse` with shape (model, IC, step, channel) in float32, for all 1999 steps and all channels, with the axis labels `models`, `steps` and `channels`.
 
 ## 2. Datasets
@@ -675,6 +676,34 @@ For comparison, the full-spectrum FRNN on the AW dataset (same computation, in t
 - Normalisation per training set (observation 6).
 - The output amplitude (observation 4) is from one run and two ICs.
 
+**Evaluation on plucks.** The full-spectrum runs of every SM, modal training set, evaluated on the 30 plucks of the extrapolation set of SM, modal, plucks (`pluck_extrapolation.py`), with the normalisation of the run's own training set:
+
+- **As generated:** with the normalisation of an FTM training set, the plucks have a displacement RMS of 0.001–0.003, against about 1 for the training data. All models trained on FTM ICs then have a median relative MSE of 29–1.5e3 at step 10 and larger later. This tests an amplitude about 500 times smaller than the training data, not the shape of the plucks, because the networks are not scale-equivariant.
+- **Matched:** the raw plucks multiplied by one factor per run (358 for random fields only, 653 for the IR mix, 861 for impulses only; 0.996 for plucks), so that their normalised displacement RMS in steps 0–39 is equal to the displacement std of the training set. The factor is the same for both channels, so the data is still a solution of the linear PDE; the normalised velocity RMS is then 0.52.
+
+Relative MSE on plucks, matched amplitude, full spectrum, median over the seeds, joint / separate clipping; the last column is the fraction of the (run, IC) pairs with an infinite MSE at step 1999, joint / separate:
+
+| Training set | Model | Step 10 | Step 39 | Step 60 | Step 100 | Step 1000 | Step 1999 | Infinite at step 1999 |
+|---|---|---|---|---|---|---|---|---|
+| Plucks | FRNN | 0.00045 / 0.00046 | 0.0027 / 0.0021 | 0.64 / 0.57 | 8.0 / 7.8 | 3.3e+38 / 5.0e+38 | ∞ / ∞ | 0.82 / 0.81 |
+| IR mix | FRNN | 0.031 / 0.029 | 0.049 / 0.067 | 0.10 / 0.12 | 0.15 / 0.14 | 0.98 / 1.1 | 2.9 / 1.5 | 0 / 0 |
+| Impulses | FRNN | 0.10 / 0.087 | 0.21 / 0.20 | 0.50 / 0.50 | 0.91 / 0.91 | 1.0 / 1.0 | 1.0 / 1.0 | 0.01 / 0.01 |
+| Random fields | FRNN | 0.028 / 0.033 | 0.086 / 0.084 | 0.14 / 0.13 | 0.18 / 0.17 | 1.0 / 1.1 | 1.7 / 2.1 | 0 / 0 |
+| Plucks | REF | 0.0030 / 0.0034 | 0.027 / 0.026 | 0.90 / 0.89 | 2.8 / 1.0 | 4.3e+38 / 1.0 | ∞ / 1.0 | 0.58 / 0.33 |
+| IR mix | REF | 0.075 / 0.058 | 0.35 / 0.26 | 0.53 / 0.41 | 0.82 / 0.66 | 1.9 / 1.4 | 2.3 / 2.1 | 0 / 0 |
+| Impulses | REF | 0.11 / 0.076 | 0.60 / 0.55 | 0.94 / 0.93 | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 | 0 / 0 |
+| Random fields | REF | 0.13 / 0.13 | 0.15 / 0.16 | 0.25 / 0.24 | 0.36 / 0.34 | 0.67 / 0.69 | 1.2 / 1.1 | 0 / 0 |
+| Plucks | FGRU | 0.0029 / 0.0018 | 0.0068 / 0.0052 | 0.69 / 0.61 | 1.2 / 1.2 | 1.3 / 1.3 | 1.3 / 1.3 | 0 / 0 |
+| IR mix | FGRU | 0.25 / 0.10 | 0.30 / 0.10 | 0.42 / 0.19 | 0.52 / 0.25 | 1.4 / 1.5 | 1.5 / 1.4 | 0 / 0 |
+| Impulses | FGRU | 0.51 / 0.32 | 1.8 / 1.8 | 1.4 / 1.6 | 1.2 / 0.90 | 1.3 / 4.3 | 1.3 / 5.1 | 0 / 0 |
+| Random fields | FGRU | 0.096 / 0.075 | 0.19 / 0.13 | 0.43 / 0.23 | 0.80 / 0.59 | 3.7 / 1.2 | 3.4 / 2.4 | 0 / 0 |
+
+8. **Within the training horizon:** at step 39, the models trained on FTM ICs have 0.049–1.8 on the plucks, against 0.0021–0.027 for the models trained on plucks. The FRNN trained on random fields only has 0.084–0.086, about 30–40 times the FRNN trained on plucks.
+9. **After the training horizon:** at step 60, the models trained on plucks have 0.57–0.90. The FRNN trained on random fields only has 0.13–0.14 and the FRNN trained on the IR mix 0.10–0.12; REF trained on random fields only, 0.24–0.25. No (run, IC) pair of the models trained on FTM ICs has an infinite MSE at step 1999, except one of the 90 pairs in each clipping mode of the FRNN trained on impulses only.
+10. **Long term:** at step 1999, all medians are 1.0 or more. At step 1000, the medians less than 1 are REF trained on random fields only (0.67 / 0.69) and the FRNN trained on the IR mix with joint clipping (0.98). The FRNN and REF trained on impulses only reach 1.0 by step 1000 (REF by step 100), as on the FTM ICs (observation 4).
+
+Caveats of the evaluation on plucks: the matched amplitude is a choice (the displacement RMS in steps 0–39); the normalised velocity of the matched plucks has an RMS of 0.52, not 1. Without the matching, the result is that of the amplitude, not of the IC type.
+
 ## 8. Candidate explanations of the difference between the AW dataset and the SM γ=340 pluck datasets
 
 The candidates are the differences between the datasets.
@@ -733,6 +762,7 @@ uv run python docs/results/tables.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/plots.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/ic_types.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/ic_split.py $FA2023_OUTPUT/fullspectrumsweep/long_term_mse.feather
+uv run python docs/results/pluck_extrapolation.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/extrapolation_examples.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/spectra.py $FA2023_OUTPUT/datasets
 uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
@@ -741,4 +771,4 @@ uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
 Durations on an RTX 3060 Laptop GPU (6 GB), for the 96 runs: `validate_2d_plate.py` about 4 min; `evaluate_extrapolation.py` about 20 min per dataset (12 runs); `long_term_mse.py` about 40 min; `spectra.py` and `plucks.py` a few minutes on the CPU; the other scripts seconds.
 
 `evaluate_extrapolation.py` can also run on one subdirectory of the sweep (for example, one dataset); `tables.py` reads every `divergence.feather` under the sweep directory.
-For tasks 193–216, `validate_2d_plate.py` and `long_term_mse.py` took about 20 s per run.
+For tasks 193–216, `validate_2d_plate.py` and `long_term_mse.py` took about 20 s per run; `pluck_extrapolation.py` about 15 min for its 48 evaluations (24 runs, 2 amplitudes).
