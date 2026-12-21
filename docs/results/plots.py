@@ -32,12 +32,13 @@ def slug(dataset, ic):
     return f"{dataset}-ic_{ic}"
 
 
-def figure(df, dataset, ic, title, channel):
+def figure(df, dataset, ic, channel, title=None, figsize=(11, 8)):
+    """The figure of one dataset, or None if df has no rows of it; title is the suptitle."""
     sub = df[(df["dataset"] == dataset) & (df["ic_train"] == ic) & (df["step"] <= 120)]
     if sub.empty:
         return None
     per_seed = sub.groupby(["model", "full_spectrum", "clip_jointly", "seed", "step"])["mse"].median().reset_index()
-    fig, axs = plt.subplots(2, 2, figsize=(11, 8), sharex=True, sharey=True)
+    fig, axs = plt.subplots(2, 2, figsize=figsize, sharex=True, sharey=True)
     for ax, (fs, joint), head in zip(axs.flat, VARIANTS, HEADER):
         part = per_seed[(per_seed["full_spectrum"] == fs) & (per_seed["clip_jointly"] == joint)]
         ax.axvspan(1, 39, color="0.9", zorder=0)
@@ -55,20 +56,22 @@ def figure(df, dataset, ic, title, channel):
     for ax in axs[:, 0]:
         ax.set_ylabel(f"MSE ({'displacement' if channel == 'u' else 'velocity'})")
     axs[0, 0].legend(fontsize=8, loc="lower right")
-    fig.suptitle(f"{title}: median over ICs per seed; line: median over 3 seeds, band: [min, max]")
+    if title:
+        fig.suptitle(title)
     fig.tight_layout()
-    out = HERE / f"fig_long_term_{slug(dataset, ic)}{'' if channel == 'u' else '_v'}.png"
-    fig.savefig(out, dpi=90)
-    plt.close(fig)
-    return out
+    return fig
 
 
 def main(sweep, channel="u"):
     df = pd.read_feather(Path(sweep) / "long_term_mse.feather")
     df = df[df["channel"] == channel]
     for (dataset, ic), title in DATASETS.items():
-        out = figure(df, dataset, ic, title, channel)
-        if out:
+        fig = figure(df, dataset, ic, channel,
+                     f"{title}: median over ICs per seed; line: median over 3 seeds, band: [min, max]")
+        if fig:
+            out = HERE / f"fig_long_term_{slug(dataset, ic)}{'' if channel == 'u' else '_v'}.png"
+            fig.savefig(out, dpi=90)
+            plt.close(fig)
             print(out.name)
 
 

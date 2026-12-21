@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 TYPES = {"impulse": slice(0, 15), "random": slice(15, 30)}
 LAST = slice(1899, 1999)  # time steps 1900-1999
 MODELS = {"gru": "FGRU", "rnn": "FRNN", "ref": "REF"}
+FULL_JOINT = "full_spectrum_True-clip_jointly_True"
 # figure name -> (run directory under the sweep, title, quantity of channel 0)
 DATASETS = {
     "wave2d": ("wave2d_ftm/ic_impulse_random", "AW, FTM, IR mix", "pressure"),
@@ -66,10 +67,18 @@ def report(base, name, title, quantity):
                 print(f"   {seed_dir.name} {label}: {raw['impulse']:.3g} / {raw['random']:.3g}; "
                       f"{rel['impulse']:.3g} / {rel['random']:.3g}")
 
-    fig, axs = plt.subplots(1, 3, figsize=(15, 4.5), sharey=True)
+    fig = figure(base, quantity, title)
+    fig.savefig(HERE / f"fig_ic_types_{name}.png", dpi=90)
+    plt.close(fig)
+
+
+def figure(base, quantity, title=None, figsize=(15, 4.5)):
+    """Per-IC MSE curves of the full-spectrum, joint-clipping runs under base, coloured by
+    IC type, line style by seed; title is the suptitle."""
+    fig, axs = plt.subplots(1, 3, figsize=figsize, sharey=True)
     styles = {"seed_0": "-", "seed_1": "--", "seed_2": ":"}
     steps = np.arange(1, 2000)
-    for seed_dir in sorted((base / "full_spectrum_True-clip_jointly_True").glob("seed_*")):
+    for seed_dir in sorted((base / FULL_JOINT).glob("seed_*")):
         mse = load(seed_dir)
         for ax, (model, label) in zip(axs, MODELS.items()):
             for t, colour in (("impulse", "C3"), ("random", "C0")):
@@ -78,13 +87,13 @@ def report(base, name, title, quantity):
                     ax.plot(steps, curve, color=colour, ls=styles[seed_dir.name], lw=0.6, alpha=0.7)
             ax.set(title=f"{label}, full spectrum, joint clipping", xlabel="time step", yscale="log", ylim=(1e-4, 1e2))
     axs[0].set_ylabel(f"MSE ({quantity})")
-    fig.suptitle(title)
+    if title:
+        fig.suptitle(title)
     handles = [Line2D([], [], color="C3", label="impulse ICs"), Line2D([], [], color="C0", label="random-field ICs")]
     handles += [Line2D([], [], color="k", ls=ls, label=seed.replace("_", " ")) for seed, ls in styles.items()]
     axs[0].legend(handles=handles, fontsize=8, loc="lower right")
     fig.tight_layout()
-    fig.savefig(HERE / f"fig_ic_types_{name}.png", dpi=90)
-    plt.close(fig)
+    return fig
 
 
 def main(sweep):

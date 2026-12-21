@@ -143,7 +143,13 @@ PAIRS = [
 ]
 
 
-def main(datasets, num_ics):
+def compute(datasets, num_ics):
+    """Solve the first num_ics plucks in the four solvers and compare them.
+
+    Returns the fields of the first pluck at steps 0, 39, 100 and 200, the correlations of
+    PAIRS per pluck and step, the power spectra summed over the plucks, and the errors of
+    the initial fields.
+    """
     plate = np.load(
         f"{datasets}/gamma_340.0-kappa_0.0-damping_nodamping/ic_pluck-n_30-steps_2000-seed_5.npy",
         mmap_mode="r",
@@ -177,7 +183,11 @@ def main(datasets, num_ics):
         spectra["SM, FD, v"] = spectra.get("SM, FD, v", 0) + psd(np.asarray(plate[i, :, :, :, 1], dtype=np.float64))
         if i == 0:
             example = {name: f[[0, 39, 100, 200]] for name, f in fields.items()}
+    return example, correlations, spectra, ic_errors, modal_ic_error
 
+
+def main(datasets, num_ics):
+    example, correlations, spectra, ic_errors, modal_ic_error = compute(datasets, num_ics)
     print(f"Initial fields ({num_ics} ICs, median relative error):")
     print(f"  SM, modal vs the pluck on the grid: {np.median(modal_ic_error):.4f}")
     for name, e in ic_errors.items():
@@ -190,13 +200,14 @@ def main(datasets, num_ics):
     print("Frequency (kHz) below which 50 / 90 / 99 % of the power lies:")
     for name, p in spectra.items():
         print(f"  {name}: {quantiles(p)}")
-    figure(example, correlations, spectra)
+    figure(example, correlations, spectra).savefig(HERE / "fig_plucks.png", dpi=100)
 
 
-def figure(example, correlations, spectra):
+def figure(example, correlations, spectra, figsize=(16, 11)):
+    """Fields of the first pluck, correlations and cumulative power, from compute()."""
     names = ["SM, FD", "SM, modal", "AW, FTM, modes 1-25", "AW, FTM, modes 0-25"]
     steps = (0, 39, 100, 200)
-    fig = plt.figure(figsize=(16, 11))
+    fig = plt.figure(figsize=figsize)
     grid = fig.add_gridspec(4, 6)
     for col, name in enumerate(names):
         lim = np.abs(example[name][0]).max()
@@ -227,7 +238,7 @@ def figure(example, correlations, spectra):
            title="Temporal spectra of the plucks (displacement / pressure)")
     ax.legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(HERE / "fig_plucks.png", dpi=100)
+    return fig
 
 
 if __name__ == "__main__":

@@ -37,12 +37,16 @@ def channel_name(dataset):
     return "pressure" if dataset.startswith("wave2d") else "displacement"
 
 
-def figure(sweep, dataset, ic, title):
+def figure(sweep, dataset, ic, title=None, spectra=(False, True), figsize=None):
+    """The figure of one dataset, one row per value of full_spectrum in spectra, or None
+    if the sweep has no runs of it; title is the suptitle."""
     base = Path(sweep) / dataset / f"ic_{ic}"
     if not base.is_dir():
         return None
-    fig, axs = plt.subplots(2, 3, figsize=(15, 8), sharex=True, sharey=True)
-    for row, (full, spectrum) in zip(axs, SPECTRA.items()):
+    fig, axs = plt.subplots(len(spectra), 3, figsize=figsize or (15, 4 * len(spectra)), sharex=True,
+                            sharey=True, squeeze=False)
+    for row, full in zip(axs, spectra):
+        spectrum = SPECTRA[full]
         for seed_dir in sorted((base / f"full_spectrum_{full}-clip_jointly_True").glob("seed_*")):
             z = np.load(seed_dir / "validation" / "extrapolation_mse.npz")
             models = list(z["models"])
@@ -58,23 +62,24 @@ def figure(sweep, dataset, ic, title):
             ax.axvspan(1, 39, color="b", alpha=0.4, zorder=1)
             ax.set(ylim=(0, YMAX), title=f"{name}, {spectrum}")
         row[0].set_ylabel(f"MSE ({channel_name(dataset)})")
-    for ax in axs[1]:
+    for ax in axs[-1]:
         ax.set_xlabel("time step")
     handles = [Line2D([], [], color="k", ls=ls, label=seed.replace("_", " ")) for seed, ls in STYLES.items()]
     handles.append(Line2D([], [], color="r", label=f"IC {HIGHLIGHT[1]}, {HIGHLIGHT[0].replace('_', ' ')}"))
     axs[0, 0].legend(handles=handles, fontsize=8, loc="upper left")
-    fig.suptitle(f"{title}: MSE per step of the 30 extrapolation ICs, joint clipping")
+    if title:
+        fig.suptitle(title)
     fig.tight_layout()
-    out = HERE / f"fig_extrapolation_{slug(dataset, ic)}.png"
-    fig.savefig(out, dpi=80)
-    plt.close(fig)
-    return out
+    return fig
 
 
 def main(sweep):
     for (dataset, ic), title in DATASETS.items():
-        out = figure(sweep, dataset, ic, title)
-        if out:
+        fig = figure(sweep, dataset, ic, f"{title}: MSE per step of the 30 extrapolation ICs, joint clipping")
+        if fig:
+            out = HERE / f"fig_extrapolation_{slug(dataset, ic)}.png"
+            fig.savefig(out, dpi=80)
+            plt.close(fig)
             print(out.name)
 
 
