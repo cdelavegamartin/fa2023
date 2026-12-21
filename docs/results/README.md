@@ -766,9 +766,15 @@ uv run python docs/results/pluck_extrapolation.py $FA2023_OUTPUT/fullspectrumswe
 uv run python docs/results/extrapolation_examples.py $FA2023_OUTPUT/fullspectrumsweep
 uv run python docs/results/spectra.py $FA2023_OUTPUT/datasets
 uv run python docs/results/plucks.py $FA2023_OUTPUT/datasets 10
+uv run python docs/results/thesis_figures.py $FA2023_OUTPUT --out-dir <thesis>/figs/chapters/results_fno_membrane/full_spectrum_sweep
 ```
 
-Durations on an RTX 3060 Laptop GPU (6 GB), for the 96 runs: `validate_2d_plate.py` about 4 min; `evaluate_extrapolation.py` about 20 min per dataset (12 runs); `long_term_mse.py` about 40 min; `spectra.py` and `plucks.py` a few minutes on the CPU; the other scripts seconds.
+`thesis_figures.py` draws the figures of the thesis chapter on this sweep, in the thesis style (`thesis.mplstyle`: Computer Modern, 135 mm wide), as PDFs without suptitles, named in the thesis terms (for example `aw-ftm-irmix-mse-median-steps-120.pdf`).
+They are the figures of `plots.py`, `ic_types.py`, `extrapolation_examples.py`, `spectra.py` and `plucks.py` that the thesis uses, and the predicted and true fields of IC 4 of two seed-0 runs (model inference).
+`SOURCES.csv` in the same folder names every input file of each figure, relative to `$FA2023_OUTPUT`, with its SHA-256.
+The runs give the path of their extrapolation set relative to the repository root, so run the script from there.
+
+Durations on an RTX 3060 Laptop GPU (6 GB), for the 96 runs: `validate_2d_plate.py` about 4 min; `evaluate_extrapolation.py` about 20 min per dataset (12 runs); `long_term_mse.py` about 40 min; `spectra.py` and `plucks.py` a few minutes on the CPU; `thesis_figures.py` about 5 min (mostly `spectra.py` and `plucks.py`); the other scripts seconds.
 
 `evaluate_extrapolation.py` can also run on one subdirectory of the sweep (for example, one dataset); `tables.py` reads every `divergence.feather` under the sweep directory.
 For tasks 193–216, `validate_2d_plate.py` and `long_term_mse.py` took about 20 s per run; `pluck_extrapolation.py` about 15 min for its 48 evaluations (24 runs, 2 amplitudes).
