@@ -203,12 +203,24 @@ def main(datasets, num_ics):
     figure(example, correlations, spectra).savefig(HERE / "fig_plucks.png", dpi=100)
 
 
-def figure(example, correlations, spectra, figsize=(16, 11)):
-    """Fields of the first pluck, correlations and cumulative power, from compute()."""
+def figure(example, correlations, spectra, figsize=(16, 11), tall=False):
+    """Fields of the first pluck, correlations and cumulative power, from compute().
+
+    Wide: the plots right of the fields, with titles. Tall (for a narrow page): the plots
+    below the fields, as wide as the figure, without titles; the legend of the correlations
+    below them.
+    """
     names = ["SM, FD", "SM, modal", "AW, FTM, modes 1-25", "AW, FTM, modes 0-25"]
     steps = (0, 39, 100, 200)
     fig = plt.figure(figsize=figsize)
-    grid = fig.add_gridspec(4, 6)
+    if tall:
+        outer = fig.add_gridspec(2, 1, height_ratios=(4, 3.6), hspace=0.15)
+        grid = outer[0].subgridspec(4, 4)
+        plots_grid = outer[1].subgridspec(2, 1, hspace=0.5)
+        plot_axes = (plots_grid[1], plots_grid[0])
+    else:
+        grid = fig.add_gridspec(4, 6)
+        plot_axes = (grid[0:2, 4:], grid[2:, 4:])
     for col, name in enumerate(names):
         lim = np.abs(example[name][0]).max()
         for row, step in enumerate(steps):
@@ -217,27 +229,33 @@ def figure(example, correlations, spectra, figsize=(16, 11)):
             ax.set_xticks([])
             ax.set_yticks([])
             if row == 0:
-                ax.set_title(name, fontsize=10)
+                ax.set_title(name.replace(", modes", "\nmodes") if tall else name, fontsize=10)
             if col == 0:
                 ax.set_ylabel(f"step {step}")
-    ax = fig.add_subplot(grid[0:2, 4:])
+    ax = fig.add_subplot(plot_axes[0])
     for label, c in correlations.items():
         ax.plot(STEPS, np.median(c, axis=0), "o-", ms=4, label=label)
     ax.axvspan(0, 39, color="gray", alpha=0.15, label="training horizon")
     ax.axhline(0, color="k", lw=0.5)
     ax.set_xscale("symlog", linthresh=10)
-    ax.set(xlim=(0, 2100), xlabel="time step", ylabel="correlation (median over ICs)", ylim=(-0.9, 1.02),
-           title="Correlation of the fields (FTM pairs: away from the walls)")
-    ax.legend(fontsize=7, loc="lower left")
-    ax = fig.add_subplot(grid[2:, 4:])
+    ax.set(xlim=(0, 2100), xlabel="time step", ylim=(-0.9, 1.02))
+    if tall:
+        ax.set_ylabel("correlation")
+        ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(0, -0.4))
+    else:
+        ax.set(ylabel="correlation (median over ICs)", title="Correlation of the fields (FTM pairs: away from the walls)")
+        ax.legend(fontsize=7, loc="lower left")
+    ax = fig.add_subplot(plot_axes[1])
     f = rfftfreq(T, 1 / FS) / 1000
     for name, p in spectra.items():
         ax.plot(f, np.cumsum(p) / p.sum(), ls=":" if name == "SM, FD, v" else "-",
                 label=name + (" (velocity)" if name == "SM, FD, v" else ""))
-    ax.set(xlim=(0, 7), xlabel="frequency (kHz)", ylabel="cumulative power",
-           title="Temporal spectra of the plucks (displacement / pressure)")
-    ax.legend(fontsize=7)
-    fig.tight_layout()
+    ax.set(xlim=(0, 7), xlabel="frequency (kHz)", ylabel="cumulative power")
+    if not tall:
+        ax.set_title("Temporal spectra of the plucks (displacement / pressure)")
+    ax.legend(fontsize=7, loc="lower right" if tall else "best")
+    if not tall:
+        fig.tight_layout()
     return fig
 
 
