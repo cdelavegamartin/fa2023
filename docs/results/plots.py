@@ -32,6 +32,13 @@ def slug(dataset, ic):
     return f"{dataset}-ic_{ic}"
 
 
+def quantity(dataset, channel):
+    """Name of channel u or v of a dataset: the AW dataset has pressure and x-velocity."""
+    if dataset.startswith("wave2d"):
+        return "pressure" if channel == "u" else "x-velocity"
+    return "displacement" if channel == "u" else "velocity"
+
+
 def figure(df, dataset, ic, channel, title=None, figsize=(11, 8)):
     """The figure of one dataset, or None if df has no rows of it; title is the suptitle."""
     sub = df[(df["dataset"] == dataset) & (df["ic_train"] == ic) & (df["step"] <= 120)]
@@ -54,7 +61,7 @@ def figure(df, dataset, ic, channel, title=None, figsize=(11, 8)):
     for ax in axs[1]:
         ax.set_xlabel("time step")
     for ax in axs[:, 0]:
-        ax.set_ylabel(f"MSE ({'displacement' if channel == 'u' else 'velocity'})")
+        ax.set_ylabel(f"MSE ({quantity(dataset, channel)})")
     axs[0, 0].legend(fontsize=8, loc="lower right")
     if title:
         fig.suptitle(title)

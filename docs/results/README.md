@@ -340,7 +340,7 @@ Step 1999 (the last step of the extrapolation):
 
 ### 3.4 MSE against time step (steps 1–120)
 
-For each run, the median over the ICs of the displacement MSE at each step; the line is the median over the 3 seeds and the band their [min, max]. The dashed line is the zero prediction, the grey band the training horizon (steps 1–39). Steps 1–120 are three times the training horizon. A line that leaves the top of an axis has diverged (more than half of the ICs of that seed have an infinite MSE).
+For each run, the median over the ICs of the displacement MSE (the pressure MSE for the AW dataset) at each step; the line is the median over the 3 seeds and the band their [min, max]. The dashed line is the zero prediction, the grey band the training horizon (steps 1–39). Steps 1–120 are three times the training horizon. A line that leaves the top of an axis has diverged (more than half of the ICs of that seed have an infinite MSE).
 
 | Dataset | Figure |
 |---|---|
