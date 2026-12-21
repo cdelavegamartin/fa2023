@@ -143,7 +143,13 @@ PAIRS = [
 ]
 
 
-def main(datasets, num_ics):
+def compute(datasets, num_ics):
+    """Solve the first num_ics plucks in the four solvers and compare them.
+
+    Returns the fields of the first pluck at steps 0, 39, 100 and 200, the correlations of
+    PAIRS per pluck and step, the power spectra summed over the plucks, and the errors of
+    the initial fields.
+    """
     plate = np.load(
         f"{datasets}/gamma_340.0-kappa_0.0-damping_nodamping/ic_pluck-n_30-steps_2000-seed_5.npy",
         mmap_mode="r",
@@ -177,7 +183,11 @@ def main(datasets, num_ics):
         spectra["SM, FD, v"] = spectra.get("SM, FD, v", 0) + psd(np.asarray(plate[i, :, :, :, 1], dtype=np.float64))
         if i == 0:
             example = {name: f[[0, 39, 100, 200]] for name, f in fields.items()}
+    return example, correlations, spectra, ic_errors, modal_ic_error
 
+
+def main(datasets, num_ics):
+    example, correlations, spectra, ic_errors, modal_ic_error = compute(datasets, num_ics)
     print(f"Initial fields ({num_ics} ICs, median relative error):")
     print(f"  SM, modal vs the pluck on the grid: {np.median(modal_ic_error):.4f}")
     for name, e in ic_errors.items():
@@ -190,14 +200,27 @@ def main(datasets, num_ics):
     print("Frequency (kHz) below which 50 / 90 / 99 % of the power lies:")
     for name, p in spectra.items():
         print(f"  {name}: {quantiles(p)}")
-    figure(example, correlations, spectra)
+    figure(example, correlations, spectra).savefig(HERE / "fig_plucks.png", dpi=100)
 
 
-def figure(example, correlations, spectra):
+def figure(example, correlations, spectra, figsize=(16, 11), tall=False):
+    """Fields of the first pluck, correlations and cumulative power, from compute().
+
+    Wide: the plots right of the fields, with titles. Tall (for a narrow page): the plots
+    below the fields, as wide as the figure, without titles; the legend of the correlations
+    below them.
+    """
     names = ["SM, FD", "SM, modal", "AW, FTM, modes 1-25", "AW, FTM, modes 0-25"]
     steps = (0, 39, 100, 200)
-    fig = plt.figure(figsize=(16, 11))
-    grid = fig.add_gridspec(4, 6)
+    fig = plt.figure(figsize=figsize)
+    if tall:
+        outer = fig.add_gridspec(2, 1, height_ratios=(4, 3.6), hspace=0.15)
+        grid = outer[0].subgridspec(4, 4)
+        plots_grid = outer[1].subgridspec(2, 1, hspace=0.5)
+        plot_axes = (plots_grid[1], plots_grid[0])
+    else:
+        grid = fig.add_gridspec(4, 6)
+        plot_axes = (grid[0:2, 4:], grid[2:, 4:])
     for col, name in enumerate(names):
         lim = np.abs(example[name][0]).max()
         for row, step in enumerate(steps):
@@ -206,28 +229,34 @@ def figure(example, correlations, spectra):
             ax.set_xticks([])
             ax.set_yticks([])
             if row == 0:
-                ax.set_title(name, fontsize=10)
+                ax.set_title(name.replace(", modes", "\nmodes") if tall else name, fontsize=10)
             if col == 0:
                 ax.set_ylabel(f"step {step}")
-    ax = fig.add_subplot(grid[0:2, 4:])
+    ax = fig.add_subplot(plot_axes[0])
     for label, c in correlations.items():
         ax.plot(STEPS, np.median(c, axis=0), "o-", ms=4, label=label)
     ax.axvspan(0, 39, color="gray", alpha=0.15, label="training horizon")
     ax.axhline(0, color="k", lw=0.5)
     ax.set_xscale("symlog", linthresh=10)
-    ax.set(xlim=(0, 2100), xlabel="time step", ylabel="correlation (median over ICs)", ylim=(-0.9, 1.02),
-           title="Correlation of the fields (FTM pairs: away from the walls)")
-    ax.legend(fontsize=7, loc="lower left")
-    ax = fig.add_subplot(grid[2:, 4:])
+    ax.set(xlim=(0, 2100), xlabel="time step", ylim=(-0.9, 1.02))
+    if tall:
+        ax.set_ylabel("correlation")
+        ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(0, -0.4))
+    else:
+        ax.set(ylabel="correlation (median over ICs)", title="Correlation of the fields (FTM pairs: away from the walls)")
+        ax.legend(fontsize=7, loc="lower left")
+    ax = fig.add_subplot(plot_axes[1])
     f = rfftfreq(T, 1 / FS) / 1000
     for name, p in spectra.items():
         ax.plot(f, np.cumsum(p) / p.sum(), ls=":" if name == "SM, FD, v" else "-",
                 label=name + (" (velocity)" if name == "SM, FD, v" else ""))
-    ax.set(xlim=(0, 7), xlabel="frequency (kHz)", ylabel="cumulative power",
-           title="Temporal spectra of the plucks (displacement / pressure)")
-    ax.legend(fontsize=7)
-    fig.tight_layout()
-    fig.savefig(HERE / "fig_plucks.png", dpi=100)
+    ax.set(xlim=(0, 7), xlabel="frequency (kHz)", ylabel="cumulative power")
+    if not tall:
+        ax.set_title("Temporal spectra of the plucks (displacement / pressure)")
+    ax.legend(fontsize=7, loc="lower right" if tall else "best")
+    if not tall:
+        fig.tight_layout()
+    return fig
 
 
 if __name__ == "__main__":

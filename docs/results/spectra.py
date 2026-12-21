@@ -170,7 +170,17 @@ def training_set_difference(datasets):
     return dict(zip(steps, rms))
 
 
-def figure_temporal(sets, spectra):
+def channel_spectra(sets):
+    """Power spectrum of every channel of every set of load()."""
+    return {
+        (name, lab): psd(data, ics, ch)
+        for name, (data, ics, chans) in sets.items()
+        for lab, ch in chans.items()
+    }
+
+
+def figure_temporal(spectra, figsize=(13, 4.8)):
+    """Power spectrum and cumulative power of the channels of channel_spectra()."""
     pairs = [
         ("SM γ=340, κ=0, FD, plucks", "u", "C0", "-"),
         ("SM γ=340, κ=0, FD, plucks", "v", "C0", ":"),
@@ -179,7 +189,7 @@ def figure_temporal(sets, spectra):
         ("AW, FTM, impulses", "p", "C1", "-"),
         ("AW, FTM, random fields", "p", "C2", "-"),
     ]
-    fig, axs = plt.subplots(1, 2, figsize=(13, 4.8))
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
     for name, lab, col, ls in pairs:
         fc, s = bands(spectra[(name, lab)])
         axs[0].plot(fc / 1000, 10 * np.log10(s / s.max()), color=col, ls=ls, label=f"{name}: {lab}")
@@ -200,7 +210,7 @@ def figure_temporal(sets, spectra):
     for ax in axs:
         ax.legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(HERE / "fig_temporal_spectra.png", dpi=100)
+    return fig
 
 
 def figure_kf(sets):
@@ -234,11 +244,7 @@ def figure_kf(sets):
 
 def main(datasets):
     sets = load(datasets)
-    spectra = {
-        (name, lab): psd(data, ics, ch)
-        for name, (data, ics, chans) in sets.items()
-        for lab, ch in chans.items()
-    }
+    spectra = channel_spectra(sets)
     print("Frequency (kHz) below which 50 / 90 / 99 % of the channel power lies:")
     for (name, lab), p in spectra.items():
         print(f"  {name:26s} {lab:2s}: " + " / ".join(f"{q:.2f}" for q in quantiles(p)))
@@ -265,7 +271,7 @@ def main(datasets):
     print("SM gamma=340, modal against FD solver training sets, relative RMS difference of u:")
     print("  " + ", ".join(f"step {k}: {v:.3f}" for k, v in training_set_difference(datasets).items()))
 
-    figure_temporal(sets, spectra)
+    figure_temporal(spectra).savefig(HERE / "fig_temporal_spectra.png", dpi=100)
     figure_kf(sets)
 
 

@@ -1,0 +1,43 @@
+# Thesis figure style: drawn at final size, Computer Modern to match the
+# 11 pt report body, thin marks and recessive axes. Used by thesis_figures.py.
+# The same style as the other figures of the thesis.
+
+font.family: serif
+font.serif: cmr10, Computer Modern Roman, DejaVu Serif
+mathtext.fontset: cm
+axes.formatter.use_mathtext: True
+axes.unicode_minus: False
+font.size: 9
+axes.labelsize: 9
+axes.titlesize: 9
+legend.fontsize: 8
+xtick.labelsize: 8
+ytick.labelsize: 8
+
+axes.linewidth: 0.6
+axes.edgecolor: 898781
+axes.labelcolor: 0b0b0b
+axes.spines.top: False
+axes.spines.right: False
+axes.grid: True
+axes.axisbelow: True
+grid.color: e1e0d9
+grid.linewidth: 0.5
+xtick.color: 52514e
+ytick.color: 52514e
+xtick.major.width: 0.6
+ytick.major.width: 0.6
+xtick.minor.width: 0.4
+ytick.minor.width: 0.4
+
+lines.linewidth: 1.2
+lines.markersize: 4
+errorbar.capsize: 2
+legend.frameon: False
+legend.handlelength: 1.6
+
+figure.dpi: 150
+savefig.dpi: 300
+savefig.bbox: tight
+savefig.pad_inches: 0.02
+pdf.fonttype: 42
